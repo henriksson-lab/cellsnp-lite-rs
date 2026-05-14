@@ -1,0 +1,35 @@
+[package]
+name = "cellsnp-lite-rs"
+version = "0.0.1"
+edition = "2021"
+license = "Apache-2.0"
+description = "Rust translation of cellsnp-lite for single-cell SNP pileup"
+readme = "README.md"
+include = [
+    "/.gitignore",
+    "/Cargo.lock",
+    "/Cargo.toml",
+    "/LICENSE",
+    "/README.md",
+    "/TODO.md",
+    "/src/**",
+    "/tests/**",
+]
+
+[lib]
+name = "cellsnp_lite_rs"
+path = "src/lib.rs"
+
+[[bin]]
+name = "cellsnp-lite"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+flate2 = "1"
+hts-sys = "2.2.0"
+libc = "0.2"
+noodles = { version = "0.109.0", features = ["bam", "bcf", "bgzf", "core", "cram", "csi", "fasta", "sam", "tabix", "vcf"] }
+rust-htslib = { version = "1.0.0", default-features = false }
+tracehash-rs = "0.2.0"
