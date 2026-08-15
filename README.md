@@ -1,6 +1,6 @@
 # cellsnp-lite-rs
 
-Faithful Rust translation of `cellsnp-lite` (git commit d291b4a9d1101edec88dc8deea236cca7927cd48)
+Faithful Rust translation of `cellsnp-lite` v1.2.4 (git commit d291b4a9d1101edec88dc8deea236cca7927cd48)
 
 * 2026-05-09: limited validation, more testing needed. Possibly 3-4x faster than the original code but take with a grain of salt. Beware of early translation errors
 
@@ -37,17 +37,24 @@ This blurb might be out of date. Go to [this page](https://github.com/henriksson
 
 ## Performance notes
 
-These numbers are development checks, not a formal benchmark suite. They were run on one host with one thread, using whole-contig BAM pileup with `CB`/`UB` tags, top 100 barcodes, `--minCOUNT 20`, `--minMAF 0.00`, `--minLEN 1`, `--minMAPQ 0`, no include/exclude flag filters, and effectively unlimited depth.
+These numbers are development checks, not a formal benchmark suite. They were run on one host with one thread using `CB`/`UB` tags, `--minCOUNT 20`, `--minMAF 0.00`, `--minLEN 1`, and `--minMAPQ 0`.
 
-* On a 306k-read real-data subset, this Rust version completed in 17.62 s with 160,960 KB max RSS. The original C `cellsnp-lite` completed in 47.20 s with 158,720 KB max RSS. Outputs matched exactly. This is about 2.7x faster.
-* On a 20M-read real-data BAM subset over `chr1,chr10,chr11`, this Rust version completed in 27:58.87 with 281,884 KB max RSS. The original C run was stopped after about 21 minutes; at that point it had produced about 16.5% of the final Rust base VCF size. A simple progress extrapolation suggests roughly 2 hours for C on that run, or about 4x faster for Rust. Treat this as an estimate because the C run was not allowed to finish.
+Original benchmark baseline: vendored upstream cellsnp-lite v1.2.4 at commit `d291b4a9d1101edec88dc8deea236cca7927cd48`.
+
+* 2026-07-14 rerun on the staged chr22 5M BAM targeted to 872 candidate variants: this Rust version had a median wall time of 1.03 s and 18,276 KB max RSS across 3 repeats. The original C `cellsnp-lite` had a median wall time of 1.55 s and 16,640 KB max RSS. Outputs were byte-identical for the base VCF, sample list, and sparse matrices. This is about 1.50x faster with about 1.10x RSS.
+* Earlier README-only 306k-read and 20M-read subsets were not locally preserved as rerunnable datasets; the presentation benchmark tracker records them as provenance-only rather than current aggregate results.
 
 
 ## Citation
 
-Xianjie Huang, Yuanhua Huang, Cellsnp-lite: an efficient tool for genotyping single cells, Bioinformatics, Volume 37, Issue 23, December 2021, Pages 4569-4571, https://doi.org/10.1093/bioinformatics/btab358
+> Xianjie Huang, Yuanhua Huang, Cellsnp-lite: an efficient tool for genotyping single cells, Bioinformatics, Volume 37, Issue 23, December 2021, Pages 4569-4571, https://doi.org/10.1093/bioinformatics/btab358
 
-Please cite the original cellsnp-lite paper when using this translation for scientific work.
+If you use our translation, we recommend that you also cite the precise version you use. If you link to [crates.io](http://crates.io), you can cite the version number;
+but if you link to our Git repository, for reproducibility, it is better that you provide the URL to the repository and the git hash (Github lists it high up on the page as 7 letters, under the Code button, e.g. '21751cd')
+
+In addition, we appreciate if you cite the paper below describing the translation approach. If for some reason you struggle with journal citation limits, please prioritizing citing the original software over our translation paper.
+
+> Johan Henriksson. Static analysis-guided agentic AI translation enables Rust as a full stack bioinformatics language. arXiv:2608.13029, 2026. https://doi.org/10.48550/arXiv.2608.13029
 
 ## License
 
