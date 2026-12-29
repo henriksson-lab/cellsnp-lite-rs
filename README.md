@@ -1,6 +1,6 @@
 # cellsnp-lite-rs
 
-Faithful Rust translation of `cellsnp-lite` v1.2.4 (git commit d291b4a9d1101edec88dc8deea236cca7927cd48)
+Faithful Rust translation of `cellsnp-lite` v1.2.4 (git commit 8e8ba00c2adfe6fc758385f99c61ab5545387838)
 
 * 2026-05-09: limited validation, more testing needed. Possibly 3-4x faster than the original code but take with a grain of salt. Beware of early translation errors
 
@@ -20,14 +20,14 @@ Faithful Rust translation of `cellsnp-lite` v1.2.4 (git commit d291b4a9d1101edec
 
 ## Limitations
 
-* This code includes a partial translation of htslib as it was not possible to achieve the same performance with Noodles higher level API. This means that this code is locked to the htslib as of writing, limiting future compatibility. Fixing this will be a priority of future translations
-
+* No C or C++ library is linked in. Alignment files and indexes are read by this crate, using [noodles](https://github.com/zaeleus/noodles) to decompress most CRAM blocks. CRAM 2.1 is not supported. Remote files are not supported
+* See [DEVIATIONS.md](DEVIATIONS.md) for differences from the original, and [UPSTREAM_BUGS.md](UPSTREAM_BUGS.md) for bugs of the original that are not reproduced
 
 ## Performance notes
 
 These numbers are development checks, not a formal benchmark suite. They were run on one host with one thread using `CB`/`UB` tags, `--minCOUNT 20`, `--minMAF 0.00`, `--minLEN 1`, and `--minMAPQ 0`.
 
-Original benchmark baseline: vendored upstream cellsnp-lite v1.2.4 at commit `d291b4a9d1101edec88dc8deea236cca7927cd48`.
+Original benchmark baseline: vendored upstream cellsnp-lite v1.2.4 at commit `d291b4a9d1101edec88dc8deea236cca7927cd48`, which differs from 8e8ba00 only in `docs/TODO.md`.
 
 * 2026-07-14 rerun on the staged chr22 5M BAM targeted to 872 candidate variants: this Rust version had a median wall time of 1.03 s and 18,276 KB max RSS across 3 repeats. The original C `cellsnp-lite` had a median wall time of 1.55 s and 16,640 KB max RSS. Outputs were byte-identical for the base VCF, sample list, and sparse matrices. This is about 1.50x faster with about 1.10x RSS.
 * Earlier README-only 306k-read and 20M-read subsets were not locally preserved as rerunnable datasets; the presentation benchmark tracker records them as provenance-only rather than current aggregate results.
@@ -47,6 +47,6 @@ In addition, we appreciate if you cite the paper below describing the translatio
 ## License
 
 * Apache 2.0 unless otherwise noted for core code
-* Translation of `kvec.h` from klib, under MIT icense
 * Translation of `thpool.{h,c}` from https://github.com/Pithikos/C-Thread-Pool, under MIT license
-* Includes a partial translation of https://github.com/samtools/htslib, under The MIT/Expat License/BSD license
+* The BAM, index and pileup code follows https://github.com/samtools/htslib, under The MIT/Expat License/BSD license
+* `src/aln/fqzcomp.rs` follows https://github.com/samtools/htscodecs, under the 3-clause BSD license

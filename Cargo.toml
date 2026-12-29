@@ -9,9 +9,11 @@ include = [
     "/.gitignore",
     "/Cargo.lock",
     "/Cargo.toml",
+    "/DEVIATIONS.md",
     "/LICENSE",
     "/README.md",
     "/TODO.md",
+    "/UPSTREAM_BUGS.md",
     "/src/**",
     "/tests/**",
 ]
@@ -24,12 +26,18 @@ path = "src/lib.rs"
 name = "cellsnp-lite"
 path = "src/main.rs"
 
+# All dependencies are pure Rust: no C or C++ library may be linked in.
 [dependencies]
-anyhow = "1"
-clap = { version = "4", features = ["derive"] }
-flate2 = "1"
-hts-sys = "2.2.0"
+flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
+# Already used by noodles; checks reference sequences against CRAM slices.
+md-5 = "0.10"
+noodles = { version = "0.109.0", features = ["cram"] }
+
+[target.'cfg(unix)'.dependencies]
 libc = "0.2"
+
+[dev-dependencies]
 noodles = { version = "0.109.0", features = ["bam", "bcf", "bgzf", "core", "cram", "csi", "fasta", "sam", "tabix", "vcf"] }
-rust-htslib = { version = "1.0.0", default-features = false }
-tracehash-rs = "0.2.0"
+
+[profile.release]
+debug = 1

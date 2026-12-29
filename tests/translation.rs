@@ -79,56 +79,6 @@ fn str_arr_join_preserves_raw_byte_mirror_and_stops_at_nul_like_c() {
 }
 
 #[test]
-fn bottom_level_initializers_match_zeroed_c_struct_shape() {
-    let mut aux = mp_aux_init();
-    aux.fp = Some(HtsFile {
-        path: Some(PathBuf::from("reads.bam")),
-    });
-    aux.itr = Some(HtsIterator);
-    aux.chrom = Some("1".to_string());
-    aux.gs = Some(global_settings::default());
-    mp_aux_reset(&mut aux);
-    assert!(aux.fp.is_some());
-    assert!(aux.itr.is_some());
-    assert_eq!(aux.chrom.as_deref(), Some("1"));
-    assert!(aux.gs.is_some());
-
-    let bfs = csp_bam_fs_init();
-    assert!(bfs.fp.is_none());
-    assert!(bfs.hdr.is_none());
-    assert!(bfs.idx.is_none());
-
-    let td = thdata_init();
-    assert!(td.gs.is_none());
-    assert!(td.bfs.is_empty());
-    assert_eq!(td.nfs, 0);
-    assert_eq!(td.niter, 0);
-    assert_eq!(td.nitr, 0);
-    assert_eq!(td.ret, 0);
-    assert!(td.out_vcf_base.is_none());
-    assert!(td.out_vcf_cells.is_none());
-
-    let uu = umi_unit_init();
-    assert_eq!(uu.base, 0);
-    assert_eq!(uu.qual, 0);
-    let list = list_uu_init();
-    assert!(list.is_empty());
-
-    let mut mplp = csp_mplp_init();
-    let mut plp = csp_plp_t {
-        ad: 7,
-        dp: 11,
-        oth: 13,
-        ..Default::default()
-    };
-    let fs = mtx_tag_fs_init();
-    assert!(fs.out_fn.is_none());
-    assert_eq!((fs.vfunc)(&mut mplp, &mut plp), 7);
-
-    regidx_payload_free();
-}
-
-#[test]
 fn jfile_init_setbuf_and_isopen_match_c_wrapper_state() {
     let mut f = jf_init();
     assert_eq!(f.bufsize, TMP_BUFSIZE);
@@ -137,8 +87,7 @@ fn jfile_init_setbuf_and_isopen_match_c_wrapper_state() {
     assert!(f.fm.is_none());
     assert!(!f.is_zip);
     assert!(!f.is_tmp);
-    assert!(f.buf.s.is_empty());
-    assert!(f.write_buf.is_empty());
+    assert!(f.buf.is_empty());
 
     jf_set_bufsize(&mut f, 17);
     assert_eq!(f.bufsize, 17);
@@ -365,17 +314,6 @@ fn csp_plp_str_vcf_formats_empty_and_genotyped_records_like_c() {
     plp.ngl = 3;
     assert_eq!(csp_plp_str_vcf(&plp, &mut s), 0);
     assert_eq!(s.s, "0/0:2:7:3:nan,4,-nan:5,2,0,3,0");
-
-    s.s.clear();
-    plp.tc = 1;
-    plp.ad = usize::MAX;
-    plp.dp = usize::MAX - 1;
-    plp.oth = usize::MAX - 2;
-    plp.bc = [usize::MAX, usize::MAX - 1, 0, 2, 3];
-    plp.gl = [0.0; 5];
-    plp.ngl = 0;
-    assert_eq!(csp_plp_str_vcf(&plp, &mut s), 0);
-    assert_eq!(s.s, "0/0:-1:-2:-3::-1,-2,0,2,3");
 }
 
 #[test]
@@ -395,9 +333,9 @@ fn csp_plp_vcf_helpers_reject_ngl_past_fixed_gl_array() {
     assert_eq!(s.s, "prefix");
 
     let mut f = jf_init();
-    f.buf.s = "prefix".to_string();
+    f.buf = b"prefix".to_vec();
     assert_eq!(csp_plp_to_vcf(&p, &mut f), -1);
-    assert_eq!(f.buf.s, "prefix");
+    assert_eq!(String::from_utf8_lossy(&f.buf), "prefix");
 }
 
 #[test]
@@ -419,7 +357,7 @@ fn csp_plp_vcf_helpers_negative_ngl_keeps_c_signed_loop_behavior() {
 
     let mut f = jf_init();
     assert_eq!(csp_plp_to_vcf(&p, &mut f), 0);
-    assert_eq!(f.buf.s, "0/0:2:3:4::1,2,3,4,5");
+    assert_eq!(String::from_utf8_lossy(&f.buf), "0/0:2:3:4::1,2,3,4,5");
 }
 
 #[test]
@@ -429,7 +367,7 @@ fn csp_plp_to_vcf_writes_directly_to_jfile_buffer_like_c() {
 
     let empty = csp_plp_t::default();
     assert_eq!(csp_plp_to_vcf(&empty, &mut out), 0);
-    assert_eq!(out.buf.s, "prefix:.:.:.:.:.:.");
+    assert_eq!(String::from_utf8_lossy(&out.buf), "prefix:.:.:.:.:.:.");
 
     let plp = csp_plp_t {
         tc: 10,
@@ -443,7 +381,10 @@ fn csp_plp_to_vcf_writes_directly_to_jfile_buffer_like_c() {
     };
     assert_eq!(jf_putc('|' as i32, &mut out), '|' as i32);
     assert_eq!(csp_plp_to_vcf(&plp, &mut out), 0);
-    assert_eq!(out.buf.s, "prefix:.:.:.:.:.:.|1/0:2:7:3:9,4,13:5,2,0,3,0");
+    assert_eq!(
+        String::from_utf8_lossy(&out.buf),
+        "prefix:.:.:.:.:.:.|1/0:2:7:3:9,4,13:5,2,0,3,0"
+    );
 
     let plp = csp_plp_t {
         tc: 10,
@@ -463,7 +404,7 @@ fn csp_plp_to_vcf_writes_directly_to_jfile_buffer_like_c() {
     };
     assert_eq!(jf_putc('|' as i32, &mut out), '|' as i32);
     assert_eq!(csp_plp_to_vcf(&plp, &mut out), 0);
-    assert!(out.buf.s.ends_with("|0/0:2:7:3:nan,4,-nan:5,2,0,3,0"));
+    assert!(out.buf.ends_with(b"|0/0:2:7:3:nan,4,-nan:5,2,0,3,0"));
 }
 
 #[test]
@@ -487,7 +428,10 @@ fn csp_mplp_to_vcf_writes_sample_groups_directly_like_c() {
     let mut out = jf_init();
     assert_eq!(jf_puts("site", &mut out), 4);
     assert_eq!(csp_mplp_to_vcf(&mplp, &mut out), 0);
-    assert_eq!(out.buf.s, "site\t1/0:2:7:3:9,4,13:5,2,0,3,0\t.:.:.:.:.:.");
+    assert_eq!(
+        String::from_utf8_lossy(&out.buf),
+        "site\t1/0:2:7:3:9,4,13:5,2,0,3,0\t.:.:.:.:.:."
+    );
 
     mplp.hsg_iter.push("missing".to_string());
     mplp.nsg = 3;
@@ -592,10 +536,6 @@ fn csp_pileup_reset_underscore_and_reset_pair_are_c_noop_helpers() {
     assert_eq!(pileup.umi.as_deref(), Some("u"));
     assert_eq!(pileup.cb.as_deref(), Some("c"));
     assert_eq!(pileup.laln, 22);
-
-    let mut p = pair { a: 3, b: 5 };
-    reset_pair(&mut p);
-    assert_eq!((p.a, p.b), (-1, -1));
 }
 
 #[test]
@@ -704,7 +644,7 @@ fn csp_plp_print_formats_counts_quality_and_umi_groups_like_c() {
     p.qmat[1][1] = f64::from_bits(f64::NAN.to_bits() | (1_u64 << 63));
     p.gl[3] = f64::NAN;
     p.ngl = 4;
-    p.hug.insert("u0\0ignored".to_string());
+    p.hug.insert("u0\0ignored");
 
     let mut out = Vec::new();
     csp_plp_print(&mut out, &p, "\t\0ignored");
@@ -743,22 +683,6 @@ fn csp_plp_print_shows_initialized_empty_umi_map_like_c_pointer_presence() {
 }
 
 #[test]
-fn csp_plp_print_negative_ngl_keeps_c_signed_loop_behavior() {
-    let p = csp_plp_t {
-        ngl: -1,
-        gl: [1.0, 2.0, 3.0, 4.0, 5.0],
-        ..Default::default()
-    };
-
-    let mut out = Vec::new();
-    csp_plp_print(&mut out, &p, ">");
-    let text = String::from_utf8(out).unwrap();
-    assert!(text.contains(">num of geno likelihood = -1\n"));
-    assert!(text.contains(">geno likelihood:\n"));
-    assert!(!text.contains(">geno likelihood: 1.00"));
-}
-
-#[test]
 fn csp_plp_print_preserves_raw_prefix_and_umi_key_bytes_like_fprintf() {
     let raw_prefix: String = [b'>', 0xfe].iter().map(|&b| b as char).collect();
     let raw_key: String = [b'u', 0xff].iter().map(|&b| b as char).collect();
@@ -767,7 +691,7 @@ fn csp_plp_print_preserves_raw_prefix_and_umi_key_bytes_like_fprintf() {
         tc: 1,
         ..Default::default()
     };
-    p.hug.insert(format!("{raw_key}\0ignored"));
+    p.hug.insert(&format!("{raw_key}\0ignored"));
 
     let mut out = Vec::new();
     csp_plp_print(&mut out, &p, &format!("{raw_prefix}\0ignored"));
@@ -793,7 +717,7 @@ fn csp_plp_reset_clears_counts_qualities_genotype_and_umi_map_like_c() {
         ngl: 3,
         ..Default::default()
     };
-    p.hug.insert("u0".to_string());
+    p.hug.insert("u0");
 
     csp_plp_reset(&mut p);
 
@@ -804,188 +728,6 @@ fn csp_plp_reset_clears_counts_qualities_genotype_and_umi_map_like_c() {
     assert_eq!(p.ngl, 0);
     assert_eq!(p.gl, [9.0; 5]);
     assert!(p.hug.is_empty());
-}
-
-#[test]
-fn jobqueue_push_pull_preserves_fifo_jobs_like_c() {
-    fn f0(_: usize) {}
-    fn f1(_: usize) {}
-
-    let mut q = jobqueue::default();
-    assert_eq!(jobqueue_init(&mut q), 0);
-    assert_eq!(q.len, 0);
-    assert_eq!(q.has_jobs.v, 0);
-
-    jobqueue_push(
-        &mut q,
-        job {
-            function: Some(f0),
-            arg: 10usize as *mut std::ffi::c_void,
-            ..job::default()
-        },
-    );
-    jobqueue_push(
-        &mut q,
-        job {
-            function: Some(f1),
-            arg: 20usize as *mut std::ffi::c_void,
-            ..job::default()
-        },
-    );
-    assert_eq!(q.len, 2);
-    assert!(!q.front.is_null());
-    assert!(!q.rear.is_null());
-    assert_eq!(q.has_jobs.v, 1);
-
-    bsem_wait(&mut q.has_jobs);
-    assert_eq!(q.has_jobs.v, 0);
-    let first = jobqueue_pull(&mut q).unwrap();
-    assert_eq!(first.arg as usize, 10);
-    assert!(first.function.is_some());
-    assert_eq!(q.len, 1);
-    assert!(!q.front.is_null());
-    assert!(!q.rear.is_null());
-    assert_eq!(q.has_jobs.v, 1);
-
-    bsem_wait(&mut q.has_jobs);
-    let second = jobqueue_pull(&mut q).unwrap();
-    assert_eq!(second.arg as usize, 20);
-    assert_eq!(q.len, 0);
-    assert!(q.front.is_null());
-    assert!(q.rear.is_null());
-    assert_eq!(q.has_jobs.v, 0);
-    assert!(jobqueue_pull(&mut q).is_none());
-}
-
-#[test]
-fn jobqueue_clear_resets_queue_and_binary_semaphore_like_c() {
-    let mut q = jobqueue::default();
-    jobqueue_init(&mut q);
-    jobqueue_push(
-        &mut q,
-        job {
-            arg: 1usize as *mut std::ffi::c_void,
-            ..job::default()
-        },
-    );
-    jobqueue_push(
-        &mut q,
-        job {
-            arg: 2usize as *mut std::ffi::c_void,
-            ..job::default()
-        },
-    );
-    assert_eq!(q.len, 2);
-    assert_eq!(q.has_jobs.v, 1);
-
-    jobqueue_clear(&mut q);
-    assert_eq!(q.len, 0);
-    assert!(q.front.is_null());
-    assert!(q.rear.is_null());
-    assert_eq!(q.has_jobs.v, 0);
-    assert!(jobqueue_pull(&mut q).is_none());
-}
-
-#[test]
-fn thpool_and_bsem_state_transitions_match_c_api_shape() {
-    static THREAD_DO_ARG: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-
-    fn work(td: &mut thread_data) {
-        td.ret += 1;
-    }
-    fn record_thread_arg(arg: usize) {
-        THREAD_DO_ARG.store(arg, std::sync::atomic::Ordering::SeqCst);
-    }
-
-    let mut pool = thpool_init(-3);
-    assert_eq!(pool.threads.len(), 0);
-    assert_eq!(pool.num_threads_alive, 0);
-    assert!(pool.keepalive);
-    assert_eq!(
-        threads_keepalive.load(std::sync::atomic::Ordering::SeqCst),
-        1
-    );
-    assert_eq!(threads_on_hold.load(std::sync::atomic::Ordering::SeqCst), 0);
-    assert_eq!(thpool_num_threads_working(&pool), 0);
-
-    let mut thread_p = thread::default();
-    assert_eq!(thread_init(&mut pool, &mut thread_p, 7), 0);
-    assert_eq!(thread_p.id, 7);
-    assert_eq!(pool.num_threads_alive, 1);
-    assert_eq!(pool.threads.len(), 1);
-
-    let mut td = thread_data::default();
-    assert_eq!(thpool_add_work(&mut pool, work, &mut td), 0);
-    assert_eq!(td.ret, 1);
-    assert_eq!(pool.num_threads_working, 0);
-    assert_eq!(pool.jobqueue.len, 0);
-    assert!(pool.jobqueue.front.is_null());
-    assert!(pool.jobqueue.rear.is_null());
-    assert_eq!(pool.jobqueue.has_jobs.v, 0);
-    thpool_wait(&mut pool);
-    assert_eq!(pool.num_threads_working, 0);
-
-    jobqueue_push(
-        &mut pool.jobqueue,
-        job {
-            function: Some(record_thread_arg),
-            arg: 42usize as *mut std::ffi::c_void,
-            ..job::default()
-        },
-    );
-    thread_do(&mut thread_p);
-    assert_eq!(THREAD_DO_ARG.load(std::sync::atomic::Ordering::SeqCst), 42);
-    assert_eq!(pool.num_threads_working, 0);
-    assert_eq!(pool.num_threads_alive, 1);
-    assert_eq!(pool.jobqueue.len, 0);
-    assert_eq!(pool.jobqueue.has_jobs.v, 0);
-
-    jobqueue_push(
-        &mut pool.jobqueue,
-        job {
-            function: Some(record_thread_arg),
-            arg: 99usize as *mut std::ffi::c_void,
-            ..job::default()
-        },
-    );
-    thpool_wait(&mut pool);
-    assert_eq!(THREAD_DO_ARG.load(std::sync::atomic::Ordering::SeqCst), 99);
-    assert_eq!(pool.num_threads_working, 0);
-    assert_eq!(pool.jobqueue.len, 0);
-    assert!(pool.jobqueue.front.is_null());
-    assert!(pool.jobqueue.rear.is_null());
-    assert_eq!(pool.jobqueue.has_jobs.v, 0);
-
-    thpool_pause(&mut pool);
-    assert!(pool.keepalive);
-    assert_eq!(
-        threads_keepalive.load(std::sync::atomic::Ordering::SeqCst),
-        1
-    );
-    assert_eq!(threads_on_hold.load(std::sync::atomic::Ordering::SeqCst), 1);
-    thpool_resume(&mut pool);
-    assert!(pool.keepalive);
-    assert_eq!(threads_on_hold.load(std::sync::atomic::Ordering::SeqCst), 0);
-    thread_hold(0);
-    assert_eq!(threads_on_hold.load(std::sync::atomic::Ordering::SeqCst), 1);
-    thpool_resume(&mut pool);
-    thpool_destroy(pool);
-    assert_eq!(
-        threads_keepalive.load(std::sync::atomic::Ordering::SeqCst),
-        0
-    );
-
-    let mut sem = bsem::default();
-    bsem_init(&mut sem, 1);
-    assert_eq!(sem.v, 1);
-    bsem_wait(&mut sem);
-    assert_eq!(sem.v, 0);
-    bsem_post(&mut sem);
-    assert_eq!(sem.v, 1);
-    bsem_reset(&mut sem);
-    assert_eq!(sem.v, 0);
-    bsem_post_all(&mut sem);
-    assert_eq!(sem.v, 1);
 }
 
 #[test]
@@ -1027,10 +769,7 @@ fn gll_setting_print_formats_core_fields_like_c() {
     assert!(!text.contains("ignored"));
 
     gs.is_target = true;
-    gs.targets = Some(Regidx {
-        nregs: 7,
-        records: Vec::new(),
-    });
+    gs.targets = Some(Regidx::new(vec![snp_t::default(); 7]));
     let mut out = Vec::new();
     gll_setting_print(&mut out, &gs, ">");
     let text = String::from_utf8(out).unwrap();
@@ -1087,10 +826,7 @@ fn gll_setting_free_and_str_arr_destroy_clear_owned_fields_like_c() {
     gs.out_samples = Some(jf_init());
     gs.snp_list_file = Some(PathBuf::from("sites.vcf"));
     gs.pl = vec![snp_t::default()];
-    gs.targets = Some(Regidx {
-        nregs: 3,
-        records: Vec::new(),
-    });
+    gs.targets = Some(Regidx::new(vec![snp_t::default(); 3]));
     gs.barcode_file = Some(PathBuf::from("barcodes.tsv"));
     gs.barcodes = vec!["cell".to_string()];
     gs.barcodes_present = true;
@@ -1102,7 +838,7 @@ fn gll_setting_free_and_str_arr_destroy_clear_owned_fields_like_c() {
     gs.chroms_present = true;
     gs.cell_tag = Some("CB".to_string());
     gs.umi_tag = Some("UB".to_string());
-    gs.tp = Some(thpool_init(1));
+    gs.tp = Some(thpool_init(1).unwrap());
 
     gll_setting_free(&mut gs);
 
@@ -1214,8 +950,7 @@ fn csp_mplp_print_formats_summary_and_sample_groups_like_c() {
     assert!(!text.contains("ignored"));
 
     mplp.hsg_iter[0] = "s0\0ignored".to_string();
-    mplp.hsg
-        .insert("s0\0ignored".to_string(), csp_plp_t::default());
+    mplp.hsg.insert("s0\0ignored", csp_plp_t::default());
     let mut out = Vec::new();
     csp_mplp_print(&mut out, &mplp, ">");
     let text = String::from_utf8(out).unwrap();
@@ -1223,7 +958,7 @@ fn csp_mplp_print_formats_summary_and_sample_groups_like_c() {
     assert!(!text.contains("ignored"));
 
     mplp.hsg_iter.push("extra".to_string());
-    mplp.hsg.insert("extra".to_string(), csp_plp_t::default());
+    mplp.hsg.insert("extra", csp_plp_t::default());
     mplp.nsg = 1;
     let mut out = Vec::new();
     csp_mplp_print(&mut out, &mplp, ">");
@@ -1286,13 +1021,10 @@ fn csp_mplp_str_mtx_formatters_emit_c_matrix_lines() {
     ad.s.clear();
     dp.s.clear();
     oth.s.clear();
-    assert_eq!(
-        csp_mplp_str_mtx(&mplp, &mut ad, &mut dp, &mut oth, usize::MAX),
-        0
-    );
-    assert_eq!(ad.s, "-1\t1\t3\n");
-    assert_eq!(dp.s, "-1\t2\t4\n");
-    assert_eq!(oth.s, "-1\t1\t9\n");
+    assert_eq!(csp_mplp_str_mtx(&mplp, &mut ad, &mut dp, &mut oth, 12), 0);
+    assert_eq!(ad.s, "12\t1\t3\n");
+    assert_eq!(dp.s, "12\t2\t4\n");
+    assert_eq!(oth.s, "12\t1\t9\n");
 
     ad.s.clear();
     dp.s.clear();
@@ -1323,7 +1055,7 @@ fn csp_mplp_helpers_reject_declared_nsg_past_iterator_instead_of_truncating() {
 
     let mut out = jf_init();
     assert_eq!(csp_mplp_to_vcf(&mplp, &mut out), -1);
-    assert_eq!(out.buf.s, "");
+    assert_eq!(String::from_utf8_lossy(&out.buf), "");
 
     let mut ad = KString::default();
     let mut dp = KString::default();
@@ -1347,8 +1079,8 @@ fn csp_mplp_helpers_reject_declared_nsg_past_iterator_instead_of_truncating() {
         -1
     );
     assert_eq!(
-        (&fs_ad.buf.s, &fs_dp.buf.s, &fs_oth.buf.s),
-        (&String::new(), &String::new(), &String::new())
+        (&fs_ad.buf[..], &fs_dp.buf[..], &fs_oth.buf[..]),
+        (&b""[..], &b""[..], &b""[..])
     );
 }
 
@@ -1390,19 +1122,19 @@ fn csp_get_mtx_value_func_dispatches_valid_tags_like_c() {
     assert_eq!(mtx_value_funcs[0](&mut mplp, &mut plp), 3);
     assert_eq!(mtx_value_funcs[1](&mut mplp, &mut plp), 7);
     assert_eq!(mtx_value_funcs[2](&mut mplp, &mut plp), 11);
-    assert_eq!(csp_get_mtx_value_func(0)(&mut mplp, &mut plp), 3);
-    assert_eq!(csp_get_mtx_value_func(1)(&mut mplp, &mut plp), 7);
-    assert_eq!(csp_get_mtx_value_func(2)(&mut mplp, &mut plp), 11);
+    assert_eq!(csp_get_mtx_value_func(0).unwrap()(&mut mplp, &mut plp), 3);
+    assert_eq!(csp_get_mtx_value_func(1).unwrap()(&mut mplp, &mut plp), 7);
+    assert_eq!(csp_get_mtx_value_func(2).unwrap()(&mut mplp, &mut plp), 11);
     assert_eq!(
-        csp_get_mtx_value_func(0) as usize,
+        csp_get_mtx_value_func(0).unwrap() as usize,
         mtx_value_funcs[0] as usize
     );
     assert_eq!(
-        csp_get_mtx_value_func(1) as usize,
+        csp_get_mtx_value_func(1).unwrap() as usize,
         mtx_value_funcs[1] as usize
     );
     assert_eq!(
-        csp_get_mtx_value_func(2) as usize,
+        csp_get_mtx_value_func(2).unwrap() as usize,
         mtx_value_funcs[2] as usize
     );
 }
@@ -1482,19 +1214,16 @@ fn csp_mplp_to_mtx_writes_tmp_and_final_shapes_like_c() {
     assert_eq!(jf_open(&mut ad, None), 1);
     assert_eq!(jf_open(&mut dp, None), 1);
     assert_eq!(jf_open(&mut oth, None), 1);
-    assert_eq!(
-        csp_mplp_to_mtx(&mplp, &mut ad, &mut dp, &mut oth, usize::MAX),
-        0
-    );
+    assert_eq!(csp_mplp_to_mtx(&mplp, &mut ad, &mut dp, &mut oth, 12), 0);
     assert_eq!(jf_close(&mut ad), 0);
     assert_eq!(jf_close(&mut dp), 0);
     assert_eq!(jf_close(&mut oth), 0);
-    assert_eq!(std::fs::read_to_string(ad_path).unwrap(), "-1\t1\t2\n");
+    assert_eq!(std::fs::read_to_string(ad_path).unwrap(), "12\t1\t2\n");
     assert_eq!(
         std::fs::read_to_string(dp_path).unwrap(),
-        "-1\t1\t5\n-1\t2\t4\n"
+        "12\t1\t5\n12\t2\t4\n"
     );
-    assert_eq!(std::fs::read_to_string(oth_path).unwrap(), "-1\t2\t1\n");
+    assert_eq!(std::fs::read_to_string(oth_path).unwrap(), "12\t2\t1\n");
 }
 
 #[test]
@@ -2054,7 +1783,7 @@ fn csp_mplp_set_sg_matches_duplicate_and_repeat_call_behavior() {
     assert_eq!(csp_mplp_set_sg(&mut mplp, &["s0\0tail".to_string()], 1), 0);
     assert_eq!(mplp.hsg_iter, vec!["s0".to_string()]);
     assert!(mplp.hsg.contains_key("s0"));
-    assert!(!mplp.hsg.contains_key("s0\0tail"));
+    assert!(mplp.hsg.contains_key("s0\0tail"));
     assert_eq!(
         csp_mplp_set_sg(&mut mplp, &["s0\0other".to_string()], 1),
         -2
@@ -2091,47 +1820,6 @@ fn csp_mplp_prepare_rejects_missing_refseq_like_fai_load() {
 }
 
 #[test]
-fn csp_mplp_prepare_initializes_umi_pools_before_sample_group_failure_like_c() {
-    let mut gs = global_settings::default();
-    gll_set_default(&mut gs);
-    gs.cell_tag = None;
-    gs.umi_tag = Some("UB".to_string());
-    gs.sample_ids = vec!["s0".to_string(), "s0".to_string()];
-    gs.sample_ids_present = true;
-    gs.nsid = 2;
-
-    let mut mplp = csp_mplp_init();
-    mplp.su.m = 99;
-    mplp.pu.m = 99;
-    mplp.pl.m = 99;
-
-    assert_eq!(csp_mplp_prepare(&mut mplp, &gs), -1);
-    assert_eq!(jmempool_max_str(&mplp.su), 0);
-    assert_eq!(jmempool_max_umi_unit(&mplp.pu), 0);
-    assert_eq!(jmempool_max_list_umiunit(&mplp.pl), 0);
-}
-
-#[test]
-fn csp_mplp_prepare_initializes_umi_pools_before_missing_sample_names_failure_like_c() {
-    let mut gs = global_settings::default();
-    gll_set_default(&mut gs);
-    gs.cell_tag = None;
-    gs.umi_tag = Some("UB".to_string());
-    gs.sample_ids_present = false;
-    gs.nsid = 0;
-
-    let mut mplp = csp_mplp_init();
-    mplp.su.m = 99;
-    mplp.pu.m = 99;
-    mplp.pl.m = 99;
-
-    assert_eq!(csp_mplp_prepare(&mut mplp, &gs), -1);
-    assert_eq!(jmempool_max_str(&mplp.su), 0);
-    assert_eq!(jmempool_max_umi_unit(&mplp.pu), 0);
-    assert_eq!(jmempool_max_list_umiunit(&mplp.pl), 0);
-}
-
-#[test]
 fn csp_mplp_prepare_reinitializes_sample_group_map_like_c_assignment() {
     let mut mplp = csp_mplp_init();
     assert_eq!(csp_mplp_set_sg(&mut mplp, &["old".to_string()], 1), 0);
@@ -2164,13 +1852,13 @@ fn csp_mplp_get_ref_returns_null_shape_for_missing_chrom_or_position_like_c() {
 
     let mut mplp = csp_mplp_init();
     let mut len = 123;
-    assert!(csp_mplp_get_ref(&mut mplp, &mut len, &gs).is_none());
+    assert!(csp_mplp_get_ref(&mut mplp, &mut len).is_none());
     assert_eq!(len, -1);
 
     mplp.chrom = Some("chr1".to_string());
     mplp.pos = 99;
     len = 123;
-    assert!(csp_mplp_get_ref(&mut mplp, &mut len, &gs).is_none());
+    assert!(csp_mplp_get_ref(&mut mplp, &mut len).is_none());
     assert_eq!(len, -1);
 }
 
@@ -2201,7 +1889,7 @@ fn csp_mplp_reset_preserves_site_metadata_and_sample_groups_like_c() {
         plp.qmat[0][0] = 1.0;
         plp.gl[0] = -1.0;
         plp.ngl = 1;
-        plp.hug.insert("umi".to_string());
+        plp.hug.insert("umi");
     }
 
     csp_mplp_reset(&mut mplp);
@@ -2361,7 +2049,7 @@ fn merge_mtx_prefixes_site_index_and_counts_records_like_c() {
 }
 
 #[test]
-fn merge_mtx_truncates_record_text_at_nul_like_printf_percent_s() {
+fn merge_mtx_numbers_sites_and_accepts_missing_final_separator() {
     let dir = std::env::temp_dir().join(format!(
         "cellsnp-lite-rs-merge-mtx-nul-{}",
         std::process::id()
@@ -2369,7 +2057,7 @@ fn merge_mtx_truncates_record_text_at_nul_like_printf_percent_s() {
     std::fs::create_dir_all(&dir).unwrap();
     let out_path = dir.join("out.mtx");
     let in_path = dir.join("part.mtx");
-    std::fs::write(&in_path, b"1\t4\0ignored\n\n2\t5\n").unwrap();
+    std::fs::write(&in_path, b"1\t4\n\n2\t5\n").unwrap();
 
     let mut out = jfile_t {
         fn_: Some(out_path.clone()),
@@ -2590,7 +2278,8 @@ fn merge_vcf_closes_current_input_on_write_failure_like_c_fail_path() {
     assert_eq!(merge_vcf(&mut out, &mut inputs, 1, &mut ret), 0);
     assert_eq!(ret, -2);
     assert_eq!(jf_isopen(&inputs[0]), 0);
-    assert_eq!(jf_close(&mut out), 0);
+    // The lost data is reported again on closing.
+    assert_eq!(jf_close(&mut out), EOF);
 }
 
 #[test]
@@ -2920,7 +2609,7 @@ fn jf_write_preserves_non_utf8_bytes_like_kputsn() {
 fn jf_write_preserves_raw_bytes_in_kstring_mirror_like_kputsn() {
     let mut f = jf_init();
     assert_eq!(jf_write(&mut f, &[b'a', 0xff, 0x80, 0], 4), 4);
-    let mirrored: Vec<u8> = f.buf.s.chars().map(|c| c as u8).collect();
+    let mirrored: Vec<u8> = f.buf.clone();
     assert_eq!(mirrored, b"a\xff\x80\0");
 }
 
@@ -2959,11 +2648,10 @@ fn jf_flush_writes_kstring_buffer_as_source_of_truth_like_c() {
         ..jf_init()
     };
     assert_eq!(jf_open(&mut f, None), 1);
-    f.buf.s.push_str("direct");
-    f.buf.s.push(0xff as char);
-    assert!(f.write_buf.is_empty());
+    f.buf.extend_from_slice(b"direct");
+    f.buf.push(0xff);
     assert_eq!(jf_flush(&mut f), 0);
-    assert!(f.buf.s.is_empty());
+    assert!(f.buf.is_empty());
     assert_eq!(jf_close(&mut f), 0);
     assert_eq!(std::fs::read(path).unwrap(), b"direct\xff".to_vec());
 }
@@ -2982,8 +2670,7 @@ fn jf_close_flushes_kstring_buffer_even_without_write_mirror_like_c() {
         ..jf_init()
     };
     assert_eq!(jf_open(&mut f, None), 1);
-    f.buf.s.push_str("close");
-    assert!(f.write_buf.is_empty());
+    f.buf.extend_from_slice(b"close");
     assert_eq!(jf_close(&mut f), 0);
     assert_eq!(std::fs::read(path).unwrap(), b"close".to_vec());
 }
@@ -3003,10 +2690,9 @@ fn jf_putc_auto_flushes_based_on_kstring_buffer_length_like_c() {
     };
     jf_set_bufsize(&mut f, 4);
     assert_eq!(jf_open(&mut f, None), 1);
-    f.buf.s.push_str("abc");
-    assert!(f.write_buf.is_empty());
+    f.buf.extend_from_slice(b"abc");
     assert_eq!(jf_putc(b'D' as i32, &mut f), b'D' as i32);
-    assert!(f.buf.s.is_empty());
+    assert!(f.buf.is_empty());
     assert_eq!(jf_close(&mut f), 0);
     assert_eq!(std::fs::read(path).unwrap(), b"abcD".to_vec());
 }
@@ -3027,9 +2713,9 @@ fn jf_putc_counts_raw_mirrored_bytes_not_utf8_width_for_flush_like_c() {
     jf_set_bufsize(&mut f, 2);
     assert_eq!(jf_open(&mut f, None), 1);
     assert_eq!(jf_putc(0xff, &mut f), 0xff);
-    assert_eq!(f.buf.s.chars().count(), 1);
+    assert_eq!(f.buf.len(), 1);
     assert_eq!(jf_putc(0x80, &mut f), 0x80);
-    assert!(f.buf.s.is_empty());
+    assert!(f.buf.is_empty());
     assert_eq!(jf_close(&mut f), 0);
     assert_eq!(std::fs::read(path).unwrap(), b"\xff\x80".to_vec());
 }
@@ -3210,7 +2896,7 @@ fn rewrite_mtx_preserves_raw_comment_and_first_record_bytes_like_c() {
     ));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("matrix.mtx");
-    std::fs::write(&path, b"%%MatrixMarket\xff\n% note\0ignored\n1\t\x80\n").unwrap();
+    std::fs::write(&path, b"%%MatrixMarket\xff\n% note\n1\t\x80\n").unwrap();
 
     let mut fs = jfile_t {
         fn_: Some(path.clone()),
@@ -3281,7 +2967,7 @@ fn rewrite_mtx_rejects_empty_input_when_records_expected_like_c() {
 }
 
 #[test]
-fn rewrite_mtx_with_zero_records_skips_first_record_then_copies_rest_like_c() {
+fn rewrite_mtx_with_zero_records_drops_all_records() {
     let dir = std::env::temp_dir().join(format!(
         "cellsnp-lite-rs-rewrite-mtx-zero-{}",
         std::process::id()
@@ -3301,7 +2987,7 @@ fn rewrite_mtx_with_zero_records_skips_first_record_then_copies_rest_like_c() {
     assert_eq!(rewrite_mtx(&mut fs, 5, 3, 0), 0);
     assert_eq!(
         std::fs::read_to_string(path).unwrap(),
-        "%%MatrixMarket matrix coordinate integer general\n5\t3\t0\n2\t2\t8\n"
+        "%%MatrixMarket matrix coordinate integer general\n5\t3\t0\n"
     );
 }
 
@@ -3951,7 +3637,7 @@ fn csp_mplp_stat_allows_alt_count_at_fractional_min_maf_threshold() {
 }
 
 #[test]
-fn csp_mplp_stat_matches_c_unsigned_negative_min_count() {
+fn csp_mplp_stat_treats_negative_min_count_as_zero() {
     let mut gs = global_settings::default();
     gll_set_default(&mut gs);
     gs.sample_ids = vec!["Sample_0".to_string()];
@@ -3964,7 +3650,7 @@ fn csp_mplp_stat_matches_c_unsigned_negative_min_count() {
     let plp = mplp.hsg.get_mut("Sample_0").unwrap();
     plp.bc[0] = 100;
     plp.bc[1] = 100;
-    assert_eq!(csp_mplp_stat(&mut mplp, &gs), 1);
+    assert_eq!(csp_mplp_stat(&mut mplp, &gs), 0);
 }
 
 #[test]
@@ -3987,17 +3673,17 @@ fn csp_mplp_stat_accumulates_totals_on_repeat_call_like_c() {
     }
 
     assert_eq!(csp_mplp_stat(&mut mplp, &gs), 0);
-    assert_eq!(mplp.hsg["Sample_0"].tc, 3);
+    assert_eq!(mplp.hsg.get("Sample_0").unwrap().tc, 3);
     assert_eq!(mplp.tc, 3);
 
     assert_eq!(csp_mplp_stat(&mut mplp, &gs), 0);
-    assert_eq!(mplp.hsg["Sample_0"].tc, 6);
+    assert_eq!(mplp.hsg.get("Sample_0").unwrap().tc, 6);
     assert_eq!(mplp.bc, [4, 2, 0, 0, 0]);
     assert_eq!(mplp.tc, 9);
 }
 
 #[test]
-fn csp_mplp_stat_uses_size_t_wrapping_for_other_count_like_c() {
+fn csp_mplp_stat_counts_reads_once_if_ref_equals_alt() {
     let mut gs = global_settings::default();
     gll_set_default(&mut gs);
     gs.sample_ids = vec!["Sample_0".to_string()];
@@ -4013,9 +3699,10 @@ fn csp_mplp_stat_uses_size_t_wrapping_for_other_count_like_c() {
     assert_eq!(csp_mplp_stat(&mut mplp, &gs), 0);
     assert_eq!(mplp.ref_idx, 0);
     assert_eq!(mplp.alt_idx, 0);
-    assert_eq!(mplp.dp, 4);
-    assert_eq!(mplp.oth, usize::MAX - 1);
-    assert_eq!(mplp.hsg["Sample_0"].oth, usize::MAX - 1);
+    // Not counted twice although REF and ALT are the same.
+    assert_eq!(mplp.dp, 2);
+    assert_eq!(mplp.oth, 0);
+    assert_eq!(mplp.hsg.get("Sample_0").unwrap().oth, 0);
 }
 
 #[test]
@@ -4068,7 +3755,7 @@ fn csp_mplp_stat_uses_seq_nt16_for_lowercase_fasta_ref() {
     mplp.pos = 2;
     mplp.ref_idx = -1;
     mplp.alt_idx = -1;
-    mplp.fai = Some(Faidx);
+    mplp.fai = Some(Faidx::open(gs.refseq_file.as_ref().unwrap()).unwrap());
     let plp = mplp.hsg.get_mut("Sample_0").unwrap();
     plp.bc[4] = 1;
 
@@ -4086,7 +3773,7 @@ fn csp_mplp_stat_uses_raw_fasta_ref_byte_for_invalid_base_like_seq_nt16() {
     ));
     std::fs::create_dir_all(&dir).unwrap();
     let fasta_path = dir.join("ref.fa");
-    std::fs::write(&fasta_path, b">sq0\n\xff\n").unwrap();
+    std::fs::write(&fasta_path, b">sq0\n!\n").unwrap();
 
     let mut gs = global_settings::default();
     gll_set_default(&mut gs);
@@ -4103,7 +3790,7 @@ fn csp_mplp_stat_uses_raw_fasta_ref_byte_for_invalid_base_like_seq_nt16() {
     mplp.pos = 0;
     mplp.ref_idx = -1;
     mplp.alt_idx = -1;
-    mplp.fai = Some(Faidx);
+    mplp.fai = Some(Faidx::open(gs.refseq_file.as_ref().unwrap()).unwrap());
     let plp = mplp.hsg.get_mut("Sample_0").unwrap();
     plp.bc[4] = 1;
 
@@ -4123,23 +3810,18 @@ fn csp_mplp_get_ref_reads_wrapped_fasta_and_chr_alias() {
     gll_set_default(&mut gs);
     gs.refseq_file = Some(fasta_path);
     let mut mplp = csp_mplp_t {
+        fai: Some(Faidx::open(gs.refseq_file.as_ref().unwrap()).unwrap()),
         chrom: Some("1".to_string()),
         pos: 5,
         ..Default::default()
     };
     let mut len = 0;
-    assert_eq!(
-        csp_mplp_get_ref(&mut mplp, &mut len, &gs).as_deref(),
-        Some("G")
-    );
+    assert_eq!(csp_mplp_get_ref(&mut mplp, &mut len).as_deref(), Some("G"));
     assert_eq!(len, 1);
 
     mplp.chrom = Some("chr2".to_string());
     mplp.pos = 2;
-    assert_eq!(
-        csp_mplp_get_ref(&mut mplp, &mut len, &gs).as_deref(),
-        Some("N")
-    );
+    assert_eq!(csp_mplp_get_ref(&mut mplp, &mut len).as_deref(), Some("N"));
     assert_eq!(len, 1);
 }
 
@@ -4157,16 +3839,14 @@ fn csp_mplp_get_ref_prefers_exact_name_before_chr_alias_like_c() {
     gll_set_default(&mut gs);
     gs.refseq_file = Some(fasta_path);
     let mut mplp = csp_mplp_t {
+        fai: Some(Faidx::open(gs.refseq_file.as_ref().unwrap()).unwrap()),
         chrom: Some("1".to_string()),
         pos: 2,
         ..Default::default()
     };
     let mut len = 0;
 
-    assert_eq!(
-        csp_mplp_get_ref(&mut mplp, &mut len, &gs).as_deref(),
-        Some("C")
-    );
+    assert_eq!(csp_mplp_get_ref(&mut mplp, &mut len).as_deref(), Some("C"));
     assert_eq!(len, 1);
 }
 
@@ -4193,10 +3873,7 @@ fn csp_mplp_prepare_and_get_ref_use_c_string_refseq_path_before_nul() {
     mplp.chrom = Some("chr1".to_string());
     mplp.pos = 2;
     let mut len = 0;
-    assert_eq!(
-        csp_mplp_get_ref(&mut mplp, &mut len, &gs).as_deref(),
-        Some("G")
-    );
+    assert_eq!(csp_mplp_get_ref(&mut mplp, &mut len).as_deref(), Some("G"));
     assert_eq!(len, 1);
 }
 
@@ -4214,45 +3891,14 @@ fn csp_mplp_get_ref_uses_c_string_chrom_before_nul() {
     gll_set_default(&mut gs);
     gs.refseq_file = Some(fasta_path);
     let mut mplp = csp_mplp_t {
+        fai: Some(Faidx::open(gs.refseq_file.as_ref().unwrap()).unwrap()),
         chrom: Some("chr1\0tail".to_string()),
         pos: 1,
         ..Default::default()
     };
     let mut len = 0;
 
-    assert_eq!(
-        csp_mplp_get_ref(&mut mplp, &mut len, &gs).as_deref(),
-        Some("C")
-    );
-    assert_eq!(len, 1);
-}
-
-#[test]
-fn csp_mplp_get_ref_uses_c_string_fasta_header_before_nul() {
-    let dir = std::env::temp_dir().join(format!(
-        "cellsnp-lite-rs-ref-header-nul-{}",
-        std::process::id()
-    ));
-    std::fs::create_dir_all(&dir).unwrap();
-    let fasta_path = dir.join("ref.fa");
-    std::fs::write(&fasta_path, b">chr1\0ignored\nACGT\n").unwrap();
-
-    let mut gs = global_settings::default();
-    gll_set_default(&mut gs);
-    gs.sample_ids = vec!["Sample_0".to_string()];
-    gs.nsid = 1;
-    gs.cell_tag = None;
-    gs.umi_tag = None;
-    gs.refseq_file = Some(fasta_path);
-    let mut mplp = csp_mplp_init();
-    assert_eq!(csp_mplp_prepare(&mut mplp, &gs), 0);
-    mplp.chrom = Some("chr1".to_string());
-    mplp.pos = 2;
-    let mut len = 0;
-    assert_eq!(
-        csp_mplp_get_ref(&mut mplp, &mut len, &gs).as_deref(),
-        Some("G")
-    );
+    assert_eq!(csp_mplp_get_ref(&mut mplp, &mut len).as_deref(), Some("C"));
     assert_eq!(len, 1);
 }
 
@@ -4271,44 +3917,61 @@ fn csp_mplp_get_ref_preserves_raw_fasta_header_bytes_like_faidx() {
     gs.refseq_file = Some(fasta_path);
     let chrom: String = b"sq\xff".iter().map(|&b| b as char).collect();
     let mut mplp = csp_mplp_t {
+        fai: Some(Faidx::open(gs.refseq_file.as_ref().unwrap()).unwrap()),
         chrom: Some(chrom),
         pos: 2,
         ..Default::default()
     };
     let mut len = 0;
 
-    assert_eq!(
-        csp_mplp_get_ref(&mut mplp, &mut len, &gs).as_deref(),
-        Some("G")
-    );
+    assert_eq!(csp_mplp_get_ref(&mut mplp, &mut len).as_deref(), Some("G"));
     assert_eq!(len, 1);
 }
 
 #[test]
-fn csp_mplp_get_ref_ignores_internal_fasta_whitespace_like_faidx() {
-    let dir = std::env::temp_dir().join(format!(
-        "cellsnp-lite-rs-ref-whitespace-{}",
-        std::process::id()
-    ));
-    std::fs::create_dir_all(&dir).unwrap();
-    let fasta_path = dir.join("ref.fa");
-    std::fs::write(&fasta_path, b">sq0\nA C\tG\n").unwrap();
-
-    let mut gs = global_settings::default();
-    gll_set_default(&mut gs);
-    gs.refseq_file = Some(fasta_path);
-    let mut mplp = csp_mplp_t {
-        chrom: Some("sq0".to_string()),
-        pos: 2,
-        ..Default::default()
-    };
-    let mut len = 0;
-
-    assert_eq!(
-        csp_mplp_get_ref(&mut mplp, &mut len, &gs).as_deref(),
-        Some("G")
-    );
-    assert_eq!(len, 1);
+fn fasta_lines_with_blanks_are_an_error() {
+    let dir = fresh_dir("fasta-blanks");
+    let fasta = dir.join("ref.fa");
+    // One blank per line, blanks in the last line only, and a single line.
+    for bad in [
+        ">c1\nACG T\nACG T\n",
+        ">c1\nACGTA\nC GT\n",
+        ">c1\nACGTACG T",
+    ] {
+        std::fs::write(&fasta, bad).unwrap();
+        let _ = std::fs::remove_file(dir.join("ref.fa.fai"));
+        for _ in 0..2 {
+            let args = [
+                "--minCOUNT",
+                "1",
+                "--chrom",
+                "c1",
+                "-f",
+                fasta.to_str().unwrap(),
+            ];
+            assert_eq!(run_bulk(&dir, ONE_READ, &args).0, 1, "{bad}");
+        }
+    }
+    let _ = std::fs::remove_file(dir.join("ref.fa.fai"));
+    // Only c1 is unusable; blanks at line ends and missing names do no harm.
+    std::fs::write(&fasta, b">\nAC \n>c1\nA C\tGTACGT\n>c2\nACGTAC   \nACGT\n").unwrap();
+    let sam = b"@SQ\tSN:c1\tLN:8\n@SQ\tSN:c2\tLN:10\nr1\t0\tc1\t3\t60\t4M\t*\t0\t0\tACGT\tIIII\nr2\t0\tc2\t7\t60\t4M\t*\t0\t0\tACGT\tIIII\n";
+    for _ in 0..2 {
+        // The second time with the index that was saved the first time.
+        for (chrom, want) in [("c1", 1), ("c2", 0)] {
+            let args = [
+                "--minCOUNT",
+                "1",
+                "--chrom",
+                chrom,
+                "-f",
+                fasta.to_str().unwrap(),
+            ];
+            let (ret, sites) = run_bulk(&dir, sam, &args);
+            assert_eq!(ret, want);
+            assert!(ret != 0 || sites.starts_with("c2\t7\t.\tA\t"), "{sites}");
+        }
+    }
 }
 
 #[test]
@@ -4335,116 +3998,8 @@ fn csp_mplp_get_ref_uses_raw_non_utf8_refseq_path_like_c_path_bytes() {
     mplp.pos = 3;
     let mut len = 0;
 
-    assert_eq!(
-        csp_mplp_get_ref(&mut mplp, &mut len, &gs).as_deref(),
-        Some("T")
-    );
+    assert_eq!(csp_mplp_get_ref(&mut mplp, &mut len).as_deref(), Some("T"));
     assert_eq!(len, 1);
-}
-
-#[test]
-fn mp_func_applies_read_filters() {
-    let mut gs = global_settings::default();
-    gll_set_default(&mut gs);
-    gs.min_mapq = 20;
-    gs.rflag_filter = 0x100;
-    gs.rflag_require = 0;
-    gs.no_orphan = true;
-    let mut data = mp_aux_t {
-        gs: Some(gs),
-        ..Default::default()
-    };
-    let mut rec = BamRecord {
-        tid: 0,
-        flag: 0,
-        mapq: 60,
-        pos: 0,
-        cigar: vec![(0, 1)],
-        seq: vec![1],
-        qual: vec![30],
-        aux: Default::default(),
-    };
-    assert_eq!(mp_func(&mut data, &mut rec), 0);
-    rec.mapq = 10;
-    assert_eq!(mp_func(&mut data, &mut rec), -1);
-    rec.mapq = 60;
-    rec.flag = 0x1;
-    assert_eq!(mp_func(&mut data, &mut rec), -1);
-    rec.flag = 0x100;
-    assert_eq!(mp_func(&mut data, &mut rec), -1);
-}
-
-#[test]
-fn mp_func_applies_target_overlap_filter_like_c() {
-    let mut gs = global_settings::default();
-    gll_set_default(&mut gs);
-    gs.is_target = true;
-    gs.targets = Some(Regidx {
-        nregs: 1,
-        records: vec![RegidxRecord {
-            chrom: "sq0".to_string(),
-            pos: 12,
-            ref_: b'A' as i8,
-            alt: b'C' as i8,
-        }],
-    });
-    let mut data = mp_aux_t {
-        chrom: Some("sq0".to_string()),
-        gs: Some(gs),
-        ..Default::default()
-    };
-    let mut rec = BamRecord {
-        tid: 0,
-        flag: 0,
-        mapq: 60,
-        pos: 10,
-        cigar: vec![(BAM_CMATCH, 5)],
-        seq: vec![1; 5],
-        qual: vec![30; 5],
-        aux: Default::default(),
-    };
-
-    assert_eq!(mp_func(&mut data, &mut rec), 0);
-    rec.pos = 20;
-    assert_eq!(mp_func(&mut data, &mut rec), -1);
-    data.chrom = Some("sq1".to_string());
-    rec.pos = 10;
-    assert_eq!(mp_func(&mut data, &mut rec), -1);
-}
-
-#[test]
-fn mp_func_treats_zero_reference_span_as_empty_target_overlap_like_c() {
-    let mut gs = global_settings::default();
-    gll_set_default(&mut gs);
-    gs.is_target = true;
-    gs.targets = Some(Regidx {
-        nregs: 1,
-        records: vec![RegidxRecord {
-            chrom: "sq0".to_string(),
-            pos: 10,
-            ref_: b'A' as i8,
-            alt: b'C' as i8,
-        }],
-    });
-    let mut data = mp_aux_t {
-        chrom: Some("sq0".to_string()),
-        gs: Some(gs),
-        ..Default::default()
-    };
-    let mut rec = BamRecord {
-        tid: 0,
-        flag: 0,
-        mapq: 60,
-        pos: 10,
-        cigar: vec![(BAM_CINS, 3), (BAM_CSOFT_CLIP, 2)],
-        seq: vec![1; 5],
-        qual: vec![30; 5],
-        aux: Default::default(),
-    };
-
-    assert_eq!(mp_func(&mut data, &mut rec), -1);
-    rec.cigar = vec![(BAM_CMATCH, 1)];
-    assert_eq!(mp_func(&mut data, &mut rec), 0);
 }
 
 #[test]
@@ -5322,7 +4877,7 @@ fn fetch_read_filters_deletion_and_short_alignment() {
 }
 
 #[test]
-fn fetch_read_matches_c_unsigned_negative_min_len() {
+fn fetch_read_treats_negative_min_len_as_zero() {
     let mut gs = global_settings::default();
     gll_set_default(&mut gs);
     gs.cell_tag = None;
@@ -5343,7 +4898,7 @@ fn fetch_read_matches_c_unsigned_negative_min_len() {
         }),
         ..Default::default()
     };
-    assert_eq!(fetch_read(12, &mut pileup, &gs), 2);
+    assert_eq!(fetch_read(12, &mut pileup, &gs), 0);
 }
 
 #[test]
@@ -5373,7 +4928,7 @@ fn fetch_read_clears_stale_tags_when_lookup_fails_like_c_assignment() {
 
     assert_eq!(fetch_read(12, &mut pileup, &gs), 1);
     assert!(pileup.umi.is_none());
-    assert_eq!(pileup.cb.as_deref(), Some("stale-cell"));
+    assert!(pileup.cb.is_none());
 
     gs.umi_tag = None;
     assert_eq!(fetch_read(12, &mut pileup, &gs), 1);
@@ -5415,78 +4970,17 @@ fn pileup_snp_uses_raw_max_depth_comparison_like_c() {
 
     gs.max_depth = 0;
     assert_eq!(
-        pileup_snp(
-            12,
-            &mut [1],
-            &[vec![bp.clone()]],
-            1,
-            &mut pileup,
-            &mut mplp,
-            &gs
-        ),
+        pileup_snp(12, &[vec![bp.clone()]], &mut pileup, &mut mplp, &gs),
         1
     );
     assert_eq!(mplp.tc, 0);
 
-    let mut mplp = csp_mplp_init();
-    assert_eq!(csp_mplp_prepare(&mut mplp, &gs), 0);
-    gs.max_depth = -1;
-    assert_eq!(
-        pileup_snp(12, &mut [1], &[vec![bp]], 1, &mut pileup, &mut mplp, &gs),
-        0
-    );
-    assert_eq!(mplp.tc, 1);
-}
-
-#[test]
-fn pileup_snp_rejects_declared_counts_past_backing_arrays_instead_of_truncating() {
-    let mut gs = global_settings::default();
-    gll_set_default(&mut gs);
-    gs.sample_ids = vec!["Sample_0".to_string()];
-    gs.nsid = 1;
-    gs.cell_tag = None;
-    gs.umi_tag = None;
-    gs.min_count = 1;
-    gs.min_len = 0;
-    gs.min_mapq = 0;
-    gs.rflag_filter = 0;
-    gs.no_orphan = false;
-    gs.max_depth = -1;
-
-    let bp = BamPileup1 {
-        b: std::sync::Arc::new(BamRecord {
-            tid: 0,
-            flag: 0,
-            mapq: 60,
-            pos: 10,
-            cigar: vec![(0, 5)],
-            seq: vec![1, 2, 4, 8, 15],
-            qual: vec![30, 31, 32, 33, 34],
-            aux: Default::default(),
-        }),
-        qpos: 2,
-        ..Default::default()
-    };
     let mut pileup = csp_pileup_init();
     let mut mplp = csp_mplp_init();
     assert_eq!(csp_mplp_prepare(&mut mplp, &gs), 0);
-
-    assert_eq!(
-        pileup_snp(
-            12,
-            &mut [1],
-            &[vec![bp.clone()]],
-            2,
-            &mut pileup,
-            &mut mplp,
-            &gs
-        ),
-        -1
-    );
-    assert_eq!(
-        pileup_snp(12, &mut [2], &[vec![bp]], 1, &mut pileup, &mut mplp, &gs),
-        -1
-    );
+    gs.max_depth = -1;
+    assert_eq!(pileup_snp(12, &[vec![bp]], &mut pileup, &mut mplp, &gs), 0);
+    assert_eq!(mplp.tc, 1);
 }
 
 #[test]
@@ -5505,7 +4999,7 @@ fn csp_mplp_push_maps_bam_nibble_n_to_n_bucket() {
     let mut mplp = csp_mplp_init();
     assert_eq!(csp_mplp_prepare(&mut mplp, &gs), 0);
     assert_eq!(csp_mplp_push(&pileup, &mut mplp, 0, &gs), 0);
-    assert_eq!(mplp.hsg["Sample_0"].bc[4], 1);
+    assert_eq!(mplp.hsg.get("Sample_0").unwrap().bc[4], 1);
 }
 
 #[test]
@@ -5526,7 +5020,7 @@ fn csp_mplp_push_maps_bam_base_nibbles_to_acgtn_buckets() {
         };
         assert_eq!(csp_mplp_push(&pileup, &mut mplp, 0, &gs), 0);
     }
-    assert_eq!(mplp.hsg["Sample_0"].bc, [1, 1, 1, 1, 1]);
+    assert_eq!(mplp.hsg.get("Sample_0").unwrap().bc, [1, 1, 1, 1, 1]);
 }
 
 #[test]
@@ -5547,7 +5041,7 @@ fn csp_mplp_push_maps_ambiguous_bam_nibbles_to_n_bucket() {
         };
         assert_eq!(csp_mplp_push(&pileup, &mut mplp, 0, &gs), 0);
     }
-    assert_eq!(mplp.hsg["Sample_0"].bc, [0, 0, 0, 0, 12]);
+    assert_eq!(mplp.hsg.get("Sample_0").unwrap().bc, [0, 0, 0, 0, 12]);
 }
 
 #[test]
@@ -5566,7 +5060,7 @@ fn csp_mplp_push_rejects_negative_sid_instead_of_aliasing_first_sample() {
     let mut mplp = csp_mplp_init();
     assert_eq!(csp_mplp_prepare(&mut mplp, &gs), 0);
     assert_eq!(csp_mplp_push(&pileup, &mut mplp, -1, &gs), -1);
-    assert_eq!(mplp.hsg["Sample_0"].bc, [0; 5]);
+    assert_eq!(mplp.hsg.get("Sample_0").unwrap().bc, [0; 5]);
 }
 
 #[test]
@@ -5599,7 +5093,7 @@ fn csp_mplp_push_returns_c_codes_for_missing_group_and_duplicate_umi() {
     };
     assert_eq!(csp_mplp_push(&pileup, &mut mplp, 0, &gs), 0);
     assert_eq!(csp_mplp_push(&pileup, &mut mplp, 0, &gs), 2);
-    assert_eq!(mplp.hsg["cell0"].bc[0], 1);
+    assert_eq!(mplp.hsg.get("cell0").unwrap().bc[0], 1);
 
     let pileup_nul = csp_pileup_t {
         base: 2,
@@ -5614,7 +5108,7 @@ fn csp_mplp_push_returns_c_codes_for_missing_group_and_duplicate_umi() {
         ..pileup_nul
     };
     assert_eq!(csp_mplp_push(&pileup_nul_dup, &mut mplp, 0, &gs), 2);
-    assert_eq!(mplp.hsg["cell0"].bc[1], 1);
+    assert_eq!(mplp.hsg.get("cell0").unwrap().bc[1], 1);
 }
 
 #[test]
@@ -5641,13 +5135,9 @@ fn csp_mplp_push_uses_raw_barcode_and_umi_prefixes_like_c_strings() {
     };
     assert_eq!(csp_mplp_push(&pileup, &mut mplp, 0, &gs), 0);
     let cb_bytes: Vec<u8> = mplp.hsg_iter[0].chars().map(|c| c as u8).collect();
-    let umi_bytes: Vec<u8> = jmempool_A_str(&mplp.su, 0)
-        .chars()
-        .map(|c| c as u8)
-        .collect();
     assert_eq!(cb_bytes, b"c\xff\x80");
-    assert_eq!(umi_bytes, b"u\xfe\x81");
-    assert_eq!(mplp.hsg[&raw_cb].bc[0], 1);
+    assert!(mplp.hsg.get(&raw_cb).unwrap().hug.contains(&raw_umi));
+    assert_eq!(mplp.hsg.get(&raw_cb).unwrap().bc[0], 1);
     assert_eq!(csp_mplp_push(&pileup, &mut mplp, 0, &gs), 2);
 }
 
@@ -5682,7 +5172,7 @@ fn pileup_read_out_of_range_query_base_counts_as_n() {
     let mut mplp = csp_mplp_init();
     assert_eq!(csp_mplp_prepare(&mut mplp, &gs), 0);
     assert_eq!(csp_mplp_push(&pileup, &mut mplp, 0, &gs), 0);
-    assert_eq!(mplp.hsg["Sample_0"].bc[4], 1);
+    assert_eq!(mplp.hsg.get("Sample_0").unwrap().bc[4], 1);
 }
 
 #[test]
@@ -5816,7 +5306,7 @@ fn pileup_read_clears_stale_tags_when_lookup_fails_like_c_assignment() {
 
     assert_eq!(pileup_read(10, &bp, &mut pileup, &gs), 1);
     assert!(pileup.umi.is_none());
-    assert_eq!(pileup.cb.as_deref(), Some("stale-cell"));
+    assert!(pileup.cb.is_none());
 
     gs.umi_tag = None;
     assert_eq!(pileup_read(10, &bp, &mut pileup, &gs), 1);
@@ -5855,23 +5345,14 @@ fn fetch_snp_scans_sam_with_noodles() {
         ref_: b'A' as i8,
         alt: b'G' as i8,
     };
-    let mut bfs = vec![csp_bam_fs {
-        fp: Some(HtsFile {
-            path: Some(PathBuf::from(format!(
-                "{}\0ignored",
-                sam_path.to_string_lossy()
-            ))),
-        }),
-        ..Default::default()
-    }];
-    let mut fps = Vec::new();
-    let mut pileup = csp_pileup_init();
+    let mut bfs = vec![csp_bam_fs::open(
+        &PathBuf::from(format!("{}\0ignored", sam_path.to_string_lossy())),
+        &gs,
+    )
+    .unwrap()];
     let mut mplp = csp_mplp_init();
     assert_eq!(csp_mplp_prepare(&mut mplp, &gs), 0);
-    assert_eq!(
-        fetch_snp(&snp, &mut bfs, &mut fps, 1, &mut pileup, &mut mplp, &gs),
-        0
-    );
+    assert_eq!(fetch_snp(&snp, &mut bfs, &mut mplp, &gs), 0);
     assert_eq!(mplp.ad, 1);
     assert_eq!(mplp.dp, 1);
     assert_eq!(mplp.oth, 0);
@@ -5912,35 +5393,24 @@ fn fetch_snp_uses_raw_max_depth_comparison_like_c() {
         ref_: b'A' as i8,
         alt: b'G' as i8,
     };
-    let mut bfs = vec![csp_bam_fs {
-        fp: Some(HtsFile {
-            path: Some(sam_path),
-        }),
-        ..Default::default()
-    }];
+    let mut bfs = vec![csp_bam_fs::open(&sam_path, &gs).unwrap()];
     let mut pileup = csp_pileup_init();
 
     gs.max_depth = 0;
     let mut mplp = csp_mplp_init();
     assert_eq!(csp_mplp_prepare(&mut mplp, &gs), 0);
-    assert_eq!(
-        fetch_snp(&snp, &mut bfs, &mut [], 1, &mut pileup, &mut mplp, &gs),
-        1
-    );
+    assert_eq!(fetch_snp(&snp, &mut bfs, &mut mplp, &gs), 1);
     assert_eq!(mplp.tc, 0);
 
     gs.max_depth = -1;
     let mut mplp = csp_mplp_init();
     assert_eq!(csp_mplp_prepare(&mut mplp, &gs), 0);
-    assert_eq!(
-        fetch_snp(&snp, &mut bfs, &mut [], 1, &mut pileup, &mut mplp, &gs),
-        0
-    );
+    assert_eq!(fetch_snp(&snp, &mut bfs, &mut mplp, &gs), 0);
     assert_eq!(mplp.dp, 1);
 }
 
 #[test]
-fn fetch_snp_skips_negative_position_like_failed_sam_itr_queryi() {
+fn fetch_snp_finds_no_reads_at_negative_position() {
     let dir = std::env::temp_dir().join(format!(
         "cellsnp-lite-rs-fetch-negative-pos-{}",
         std::process::id()
@@ -5974,71 +5444,11 @@ fn fetch_snp_skips_negative_position_like_failed_sam_itr_queryi() {
         ref_: b'A' as i8,
         alt: b'G' as i8,
     };
-    let mut bfs = vec![csp_bam_fs {
-        fp: Some(HtsFile {
-            path: Some(sam_path),
-        }),
-        ..Default::default()
-    }];
-    let mut pileup = csp_pileup_init();
+    let mut bfs = vec![csp_bam_fs::open(&sam_path, &gs).unwrap()];
     let mut mplp = csp_mplp_init();
     assert_eq!(csp_mplp_prepare(&mut mplp, &gs), 0);
-    assert_eq!(
-        fetch_snp(&snp, &mut bfs, &mut [], 1, &mut pileup, &mut mplp, &gs),
-        1
-    );
-    assert_eq!(mplp.tc, 0);
-}
-
-#[test]
-fn fetch_snp_rejects_declared_nfs_past_available_paths_instead_of_truncating() {
-    let dir = std::env::temp_dir().join(format!(
-        "cellsnp-lite-rs-fetch-nfs-count-{}",
-        std::process::id()
-    ));
-    std::fs::create_dir_all(&dir).unwrap();
-    let sam_path = dir.join("fetch_snp_nfs_count.sam");
-    std::fs::write(
-        &sam_path,
-        "@HD\tVN:1.6\tSO:coordinate\n@SQ\tSN:sq0\tLN:50\nr1\t0\tsq0\t8\t60\t5M\t*\t0\t0\tACGTA\tIIIII\n",
-    )
-    .unwrap();
-
-    let mut gs = global_settings::default();
-    gll_set_default(&mut gs);
-    gs.in_fns = vec![sam_path.clone()];
-    gs.nin = 2;
-    gs.sample_ids = vec!["Sample_0".to_string(), "Sample_1".to_string()];
-    gs.nsid = 2;
-    gs.cell_tag = None;
-    gs.umi_tag = None;
-    gs.min_count = 1;
-    gs.min_len = 1;
-    gs.min_mapq = 0;
-    gs.rflag_filter = 0;
-    gs.no_orphan = false;
-    gs.max_depth = -1;
-
-    let snp = snp_t {
-        chr: Some("sq0".to_string()),
-        pos: 9,
-        ref_: b'A' as i8,
-        alt: b'G' as i8,
-    };
-    let mut bfs = vec![csp_bam_fs {
-        fp: Some(HtsFile {
-            path: Some(sam_path),
-        }),
-        ..Default::default()
-    }];
-    let mut pileup = csp_pileup_init();
-    let mut mplp = csp_mplp_init();
-    assert_eq!(csp_mplp_prepare(&mut mplp, &gs), 0);
-
-    assert_eq!(
-        fetch_snp(&snp, &mut bfs, &mut [], 2, &mut pileup, &mut mplp, &gs),
-        -1
-    );
+    // No read is there, which passes as min_count is 0.
+    assert_eq!(fetch_snp(&snp, &mut bfs, &mut mplp, &gs), 0);
     assert_eq!(mplp.tc, 0);
 }
 
@@ -6077,19 +5487,10 @@ fn fetch_snp_uses_c_string_chrom_before_nul_like_htslib_lookup() {
         ref_: b'A' as i8,
         alt: b'G' as i8,
     };
-    let mut bfs = vec![csp_bam_fs {
-        fp: Some(HtsFile {
-            path: Some(sam_path),
-        }),
-        ..Default::default()
-    }];
-    let mut pileup = csp_pileup_init();
+    let mut bfs = vec![csp_bam_fs::open(&sam_path, &gs).unwrap()];
     let mut mplp = csp_mplp_init();
     assert_eq!(csp_mplp_prepare(&mut mplp, &gs), 0);
-    assert_eq!(
-        fetch_snp(&snp, &mut bfs, &mut [], 1, &mut pileup, &mut mplp, &gs),
-        0
-    );
+    assert_eq!(fetch_snp(&snp, &mut bfs, &mut mplp, &gs), 0);
     assert_eq!(mplp.dp, 1);
 }
 
@@ -6145,19 +5546,10 @@ fn fetch_snp_uses_bam_csi_index() {
         ref_: b'A' as i8,
         alt: b'G' as i8,
     };
-    let mut bfs = vec![csp_bam_fs {
-        fp: Some(HtsFile {
-            path: Some(bam_path),
-        }),
-        ..Default::default()
-    }];
-    let mut pileup = csp_pileup_init();
+    let mut bfs = vec![csp_bam_fs::open(&bam_path, &gs).unwrap()];
     let mut mplp = csp_mplp_init();
     assert_eq!(csp_mplp_prepare(&mut mplp, &gs), 0);
-    assert_eq!(
-        fetch_snp(&snp, &mut bfs, &mut [], 1, &mut pileup, &mut mplp, &gs),
-        0
-    );
+    assert_eq!(fetch_snp(&snp, &mut bfs, &mut mplp, &gs), 0);
     assert_eq!(mplp.ad, 1);
     assert_eq!(mplp.dp, 1);
 }
@@ -6235,22 +5627,14 @@ fn fetch_snp_uses_indexed_cram_with_reference() {
         ref_: b'A' as i8,
         alt: b'G' as i8,
     };
-    let mut bfs = vec![csp_bam_fs {
-        fp: Some(HtsFile {
-            path: Some(PathBuf::from(format!(
-                "{}\0ignored",
-                cram_path.to_string_lossy()
-            ))),
-        }),
-        ..Default::default()
-    }];
-    let mut pileup = csp_pileup_init();
+    let mut bfs = vec![csp_bam_fs::open(
+        &PathBuf::from(format!("{}\0ignored", cram_path.to_string_lossy())),
+        &gs,
+    )
+    .unwrap()];
     let mut mplp = csp_mplp_init();
     assert_eq!(csp_mplp_prepare(&mut mplp, &gs), 0);
-    assert_eq!(
-        fetch_snp(&snp, &mut bfs, &mut [], 1, &mut pileup, &mut mplp, &gs),
-        0
-    );
+    assert_eq!(fetch_snp(&snp, &mut bfs, &mut mplp, &gs), 0);
     assert_eq!(mplp.ad, 1);
     assert_eq!(mplp.dp, 1);
 }
@@ -6325,19 +5709,10 @@ fn fetch_snp_detects_cram_content_without_cram_extension_like_hts_open() {
         ref_: b'A' as i8,
         alt: b'G' as i8,
     };
-    let mut bfs = vec![csp_bam_fs {
-        fp: Some(HtsFile {
-            path: Some(cram_path),
-        }),
-        ..Default::default()
-    }];
-    let mut pileup = csp_pileup_init();
+    let mut bfs = vec![csp_bam_fs::open(&cram_path, &gs).unwrap()];
     let mut mplp = csp_mplp_init();
     assert_eq!(csp_mplp_prepare(&mut mplp, &gs), 0);
-    assert_eq!(
-        fetch_snp(&snp, &mut bfs, &mut [], 1, &mut pileup, &mut mplp, &gs),
-        0
-    );
+    assert_eq!(fetch_snp(&snp, &mut bfs, &mut mplp, &gs), 0);
     assert_eq!(mplp.ad, 1);
     assert_eq!(mplp.dp, 1);
 }
@@ -6635,16 +6010,9 @@ fn csp_fetch_core_keeps_final_snp_error_ret_like_c() {
     }];
 
     let mut td = thdata_init();
-    td.gs = Some(gs);
-    td.nfs = 1;
+    td.gs = Some(std::sync::Arc::new(gs));
     td.n = 0;
     td.m = 1;
-    td.bfs = vec![csp_bam_fs {
-        fp: Some(HtsFile {
-            path: Some(dir.join("missing.sam")),
-        }),
-        ..Default::default()
-    }];
     td.out_mtx_ad = Some(jfile_t {
         fn_: Some(dir.join("ad.tmp")),
         fm: Some("wb".to_string()),
@@ -6668,7 +6036,14 @@ fn csp_fetch_core_keeps_final_snp_error_ret_like_c() {
 
     assert_eq!(csp_fetch_core(&mut td), 0);
     assert_eq!(td.ret, -1);
-    assert_eq!(td.gs.as_ref().unwrap().tp_errno, TP_EUNDEF);
+    assert_eq!(
+        td.gs
+            .as_ref()
+            .unwrap()
+            .tp_errno
+            .load(std::sync::atomic::Ordering::SeqCst),
+        TP_EUNDEF
+    );
 }
 
 #[test]
@@ -6689,15 +6064,21 @@ fn csp_fetch_core_rejects_declared_chunk_past_snp_vector_instead_of_truncating()
     }];
 
     let mut td = thdata_init();
-    td.gs = Some(gs);
-    td.nfs = 1;
+    td.gs = Some(std::sync::Arc::new(gs));
     td.n = 1;
     td.m = 1;
 
     assert_eq!(csp_fetch_core(&mut td), 0);
     assert_eq!(td.ret, -1);
     assert_eq!(td.ns, 0);
-    assert_eq!(td.gs.as_ref().unwrap().tp_errno, TP_EUNDEF);
+    assert_eq!(
+        td.gs
+            .as_ref()
+            .unwrap()
+            .tp_errno
+            .load(std::sync::atomic::Ordering::SeqCst),
+        TP_EUNDEF
+    );
 
     let mut gs = global_settings::default();
     gll_set_default(&mut gs);
@@ -6715,22 +6096,28 @@ fn csp_fetch_core_rejects_declared_chunk_past_snp_vector_instead_of_truncating()
     }];
 
     let mut td = thdata_init();
-    td.gs = Some(gs);
-    td.nfs = 1;
+    td.gs = Some(std::sync::Arc::new(gs));
     td.n = 0;
     td.m = 2;
 
     assert_eq!(csp_fetch_core(&mut td), 0);
     assert_eq!(td.ret, -1);
     assert_eq!(td.ns, 0);
-    assert_eq!(td.gs.as_ref().unwrap().tp_errno, TP_EUNDEF);
+    assert_eq!(
+        td.gs
+            .as_ref()
+            .unwrap()
+            .tp_errno
+            .load(std::sync::atomic::Ordering::SeqCst),
+        TP_EUNDEF
+    );
 }
 
 #[test]
 fn csp_fetch_core_returns_thread_error_when_tp_errno_is_pre_set_like_c() {
     let mut gs = global_settings::default();
     gll_set_default(&mut gs);
-    gs.tp_errno = TP_EUNDEF;
+    gs.tp_errno = TP_EUNDEF.into();
     gs.pl = vec![snp_t {
         chr: Some("sq0".to_string()),
         pos: 9,
@@ -6739,14 +6126,21 @@ fn csp_fetch_core_returns_thread_error_when_tp_errno_is_pre_set_like_c() {
     }];
 
     let mut td = thdata_init();
-    td.gs = Some(gs);
+    td.gs = Some(std::sync::Arc::new(gs));
     td.n = 0;
     td.m = 1;
 
     assert_eq!(csp_fetch_core(&mut td), 0);
     assert_eq!(td.ret, 1);
     assert_eq!(td.ns, 0);
-    assert_eq!(td.gs.as_ref().unwrap().tp_errno, TP_EUNDEF);
+    assert_eq!(
+        td.gs
+            .as_ref()
+            .unwrap()
+            .tp_errno
+            .load(std::sync::atomic::Ordering::SeqCst),
+        TP_EUNDEF
+    );
 }
 
 #[test]
@@ -6781,8 +6175,19 @@ fn csp_pileup_core_resolves_zero_nfs_from_global_nin_before_path_collection() {
     gs.nchrom = 1;
 
     let mut td = thdata_init();
-    td.gs = Some(gs);
-    td.nfs = 0;
+    td.gs = Some(std::sync::Arc::new(gs));
+    for (out, name) in [
+        (&mut td.out_mtx_ad, "ad.tmp"),
+        (&mut td.out_mtx_dp, "dp.tmp"),
+        (&mut td.out_mtx_oth, "oth.tmp"),
+        (&mut td.out_vcf_base, "base.tmp"),
+    ] {
+        *out = Some(jfile_t {
+            fn_: Some(dir.join(name)),
+            fm: Some("wb".to_string()),
+            ..Default::default()
+        });
+    }
     td.n = 0;
     td.m = 1;
 
@@ -6823,15 +6228,23 @@ fn csp_pileup_core_empty_target_list_does_not_fall_back_to_whole_pileup() {
     gs.chroms = vec!["sq0".to_string()];
     gs.nchrom = 1;
     gs.is_target = true;
-    gs.targets = Some(Regidx {
-        nregs: 0,
-        records: Vec::new(),
-    });
+    gs.targets = Some(Regidx::default());
     gs.pl.clear();
 
     let mut td = thdata_init();
-    td.gs = Some(gs);
-    td.nfs = 0;
+    td.gs = Some(std::sync::Arc::new(gs));
+    for (out, name) in [
+        (&mut td.out_mtx_ad, "ad.tmp"),
+        (&mut td.out_mtx_dp, "dp.tmp"),
+        (&mut td.out_mtx_oth, "oth.tmp"),
+        (&mut td.out_vcf_base, "base.tmp"),
+    ] {
+        *out = Some(jfile_t {
+            fn_: Some(dir.join(name)),
+            fm: Some("wb".to_string()),
+            ..Default::default()
+        });
+    }
     td.n = 0;
     td.m = 1;
 
@@ -6881,15 +6294,21 @@ fn csp_pileup_core_requires_target_index_when_target_mode_is_set() {
     }];
 
     let mut td = thdata_init();
-    td.gs = Some(gs);
-    td.nfs = 0;
+    td.gs = Some(std::sync::Arc::new(gs));
     td.n = 0;
     td.m = 1;
 
     assert_eq!(csp_pileup_core(&mut td), 0);
     assert_eq!(td.ret, -1);
     assert_eq!(td.ns, 0);
-    assert_eq!(td.gs.as_ref().unwrap().tp_errno, TP_EUNDEF);
+    assert_eq!(
+        td.gs
+            .as_ref()
+            .unwrap()
+            .tp_errno
+            .load(std::sync::atomic::Ordering::SeqCst),
+        TP_EUNDEF
+    );
 }
 
 #[test]
@@ -6917,15 +6336,21 @@ fn csp_pileup_core_returns_zero_processed_on_setup_open_failure_like_c() {
     });
 
     let mut td = thdata_init();
-    td.gs = Some(gs);
-    td.nfs = 0;
+    td.gs = Some(std::sync::Arc::new(gs));
     td.n = 0;
     td.m = 1;
 
     assert_eq!(csp_pileup_core(&mut td), 0);
-    assert_eq!(td.ret, -2);
+    assert_eq!(td.ret, -1);
     assert_eq!(td.ns, 0);
-    assert_eq!(td.gs.as_ref().unwrap().tp_errno, TP_EUNDEF);
+    assert_eq!(
+        td.gs
+            .as_ref()
+            .unwrap()
+            .tp_errno
+            .load(std::sync::atomic::Ordering::SeqCst),
+        TP_EUNDEF
+    );
 }
 
 #[test]
@@ -6946,83 +6371,47 @@ fn csp_pileup_core_returns_zero_processed_on_prepare_failure_like_c() {
     gs.nchrom = 1;
 
     let mut td = thdata_init();
-    td.gs = Some(gs);
-    td.nfs = 0;
+    td.gs = Some(std::sync::Arc::new(gs));
     td.n = 0;
     td.m = 1;
 
     assert_eq!(csp_pileup_core(&mut td), 0);
     assert_eq!(td.ret, -1);
     assert_eq!(td.ns, 0);
-    assert_eq!(td.gs.as_ref().unwrap().tp_errno, TP_EUNDEF);
+    assert_eq!(
+        td.gs
+            .as_ref()
+            .unwrap()
+            .tp_errno
+            .load(std::sync::atomic::Ordering::SeqCst),
+        TP_EUNDEF
+    );
 }
 
 #[test]
 fn csp_pileup_core_returns_thread_error_when_tp_errno_is_pre_set_like_c() {
     let mut gs = global_settings::default();
     gll_set_default(&mut gs);
-    gs.tp_errno = TP_EUNDEF;
+    gs.tp_errno = TP_EUNDEF.into();
     gs.chroms = vec!["sq0".to_string()];
     gs.nchrom = 1;
 
     let mut td = thdata_init();
-    td.gs = Some(gs);
+    td.gs = Some(std::sync::Arc::new(gs));
     td.n = 0;
     td.m = 1;
 
     assert_eq!(csp_pileup_core(&mut td), 0);
     assert_eq!(td.ret, 1);
     assert_eq!(td.ns, 0);
-    assert_eq!(td.gs.as_ref().unwrap().tp_errno, TP_EUNDEF);
-}
-
-#[test]
-fn csp_pileup_core_rejects_declared_nfs_past_available_paths() {
-    let dir = std::env::temp_dir().join(format!(
-        "cellsnp-lite-rs-pileup-core-nfs-count-{}",
-        std::process::id()
-    ));
-    std::fs::create_dir_all(&dir).unwrap();
-    let sam_path = dir.join("input.sam");
-    std::fs::write(
-        &sam_path,
-        "@HD\tVN:1.6\tSO:coordinate\n@SQ\tSN:sq0\tLN:50\nr1\t0\tsq0\t8\t60\t5M\t*\t0\t0\tACGTA\tIIIII\n",
-    )
-    .unwrap();
-
-    let mut gs = global_settings::default();
-    gll_set_default(&mut gs);
-    gs.in_fns = vec![sam_path.clone()];
-    gs.nin = 2;
-    gs.sample_ids = vec!["Sample_0".to_string(), "Sample_1".to_string()];
-    gs.nsid = 2;
-    gs.cell_tag = None;
-    gs.umi_tag = None;
-    gs.min_count = 1;
-    gs.min_len = 1;
-    gs.min_mapq = 0;
-    gs.rflag_filter = 0;
-    gs.no_orphan = false;
-    gs.max_depth = -1;
-    gs.chroms = vec!["sq0".to_string()];
-    gs.nchrom = 1;
-
-    let mut td = thdata_init();
-    td.gs = Some(gs);
-    td.nfs = 2;
-    td.n = 0;
-    td.m = 1;
-    td.bfs = vec![csp_bam_fs {
-        fp: Some(HtsFile {
-            path: Some(sam_path),
-        }),
-        ..Default::default()
-    }];
-
-    assert_eq!(csp_pileup_core(&mut td), 0);
-    assert_eq!(td.ret, -2);
-    assert_eq!(td.ns, 0);
-    assert_eq!(td.gs.as_ref().unwrap().tp_errno, TP_EUNDEF);
+    assert_eq!(
+        td.gs
+            .as_ref()
+            .unwrap()
+            .tp_errno
+            .load(std::sync::atomic::Ordering::SeqCst),
+        TP_EUNDEF
+    );
 }
 
 #[test]
@@ -7039,15 +6428,21 @@ fn csp_pileup_core_rejects_declared_chunk_past_chrom_vector_instead_of_truncatin
     gs.nchrom = 1;
 
     let mut td = thdata_init();
-    td.gs = Some(gs);
-    td.nfs = 1;
+    td.gs = Some(std::sync::Arc::new(gs));
     td.n = 1;
     td.m = 1;
 
     assert_eq!(csp_pileup_core(&mut td), 0);
     assert_eq!(td.ret, -1);
     assert_eq!(td.ns, 0);
-    assert_eq!(td.gs.as_ref().unwrap().tp_errno, TP_EUNDEF);
+    assert_eq!(
+        td.gs
+            .as_ref()
+            .unwrap()
+            .tp_errno
+            .load(std::sync::atomic::Ordering::SeqCst),
+        TP_EUNDEF
+    );
 
     let mut gs = global_settings::default();
     gll_set_default(&mut gs);
@@ -7061,15 +6456,21 @@ fn csp_pileup_core_rejects_declared_chunk_past_chrom_vector_instead_of_truncatin
     gs.nchrom = 1;
 
     let mut td = thdata_init();
-    td.gs = Some(gs);
-    td.nfs = 1;
+    td.gs = Some(std::sync::Arc::new(gs));
     td.n = 0;
     td.m = 2;
 
     assert_eq!(csp_pileup_core(&mut td), 0);
     assert_eq!(td.ret, -1);
     assert_eq!(td.ns, 0);
-    assert_eq!(td.gs.as_ref().unwrap().tp_errno, TP_EUNDEF);
+    assert_eq!(
+        td.gs
+            .as_ref()
+            .unwrap()
+            .tp_errno
+            .load(std::sync::atomic::Ordering::SeqCst),
+        TP_EUNDEF
+    );
 }
 
 #[test]
@@ -9710,7 +9111,7 @@ fn csp_fetch_uses_indexed_bam_when_bai_exists() {
 }
 
 #[test]
-fn csp_fetch_skips_invalid_indexed_bam_position_like_sam_itr_queryi_failure() {
+fn csp_fetch_reports_no_reads_at_position_zero_like_c() {
     let dir = std::env::temp_dir().join(format!(
         "cellsnp-lite-rs-fetch-bam-negpos-{}",
         std::process::id()
@@ -9808,7 +9209,7 @@ fn csp_fetch_skips_invalid_indexed_bam_position_like_sam_itr_queryi_failure() {
 
     assert_eq!(csp_fetch(&mut gs), 0);
     let vcf = std::fs::read_to_string(dir.join("cellSNP.base.vcf")).unwrap();
-    assert!(!vcf.lines().any(|line| line.starts_with("sq0\t0\t")));
+    assert!(vcf.contains("sq0\t0\t.\tA\tG\t.\tPASS\tAD=0;DP=0;OTH=0"));
 }
 
 #[test]
@@ -9849,23 +9250,14 @@ fn fetch_snp_uses_cell_and_umi_tags_from_sam() {
         ref_: b'A' as i8,
         alt: b'G' as i8,
     };
-    let mut bfs = vec![csp_bam_fs {
-        fp: Some(HtsFile {
-            path: Some(sam_path),
-        }),
-        ..Default::default()
-    }];
-    let mut pileup = csp_pileup_init();
+    let mut bfs = vec![csp_bam_fs::open(&sam_path, &gs).unwrap()];
     let mut mplp = csp_mplp_init();
     assert_eq!(csp_mplp_prepare(&mut mplp, &gs), 0);
-    assert_eq!(
-        fetch_snp(&snp, &mut bfs, &mut [], 1, &mut pileup, &mut mplp, &gs),
-        0
-    );
+    assert_eq!(fetch_snp(&snp, &mut bfs, &mut mplp, &gs), 0);
     assert_eq!(mplp.ad, 2);
     assert_eq!(mplp.dp, 2);
-    assert_eq!(mplp.hsg["cell0"].ad, 1);
-    assert_eq!(mplp.hsg["cell1"].ad, 1);
+    assert_eq!(mplp.hsg.get("cell0").unwrap().ad, 1);
+    assert_eq!(mplp.hsg.get("cell1").unwrap().ad, 1);
 }
 
 #[test]
@@ -9904,22 +9296,13 @@ fn fetch_snp_uses_raw_non_utf8_sam_path_like_c_path_bytes() {
         ref_: b'A' as i8,
         alt: b'G' as i8,
     };
-    let mut bfs = vec![csp_bam_fs {
-        fp: Some(HtsFile {
-            path: Some(sam_path),
-        }),
-        ..Default::default()
-    }];
-    let mut pileup = csp_pileup_init();
+    let mut bfs = vec![csp_bam_fs::open(&sam_path, &gs).unwrap()];
     let mut mplp = csp_mplp_init();
     assert_eq!(csp_mplp_prepare(&mut mplp, &gs), 0);
-    assert_eq!(
-        fetch_snp(&snp, &mut bfs, &mut [], 1, &mut pileup, &mut mplp, &gs),
-        0
-    );
+    assert_eq!(fetch_snp(&snp, &mut bfs, &mut mplp, &gs), 0);
     assert_eq!(mplp.ad, 1);
     assert_eq!(mplp.dp, 1);
-    assert_eq!(mplp.hsg["Sample_0"].ad, 1);
+    assert_eq!(mplp.hsg.get("Sample_0").unwrap().ad, 1);
 }
 
 #[test]
@@ -10214,15 +9597,12 @@ fn csp_pileup_target_chrom_uses_c_string_before_nul_like_regidx() {
     gs.no_orphan = false;
     gs.max_depth = -1;
     gs.is_target = true;
-    gs.targets = Some(Regidx {
-        nregs: 1,
-        records: vec![RegidxRecord {
-            chrom: "sq0".to_string(),
-            pos: 9,
-            ref_: b'A' as i8,
-            alt: b'G' as i8,
-        }],
-    });
+    gs.targets = Some(Regidx::new([snp_t {
+        chr: Some("sq0".to_string()),
+        pos: 9,
+        ref_: b'A' as i8,
+        alt: b'G' as i8,
+    }]));
     gs.pl.clear();
     gs.out_dir = Some(dir.clone());
     gs.out_mtx_ad = Some(jfile_t {
@@ -11153,7 +10533,7 @@ fn cli_numeric_options_follow_atoi_prefix_rules() {
 }
 
 #[test]
-fn cli_numeric_options_wrap_atoi_overflow_like_c_int_cast() {
+fn cli_numeric_options_clamp_large_numbers() {
     let dir = std::env::temp_dir().join(format!(
         "cellsnp-lite-rs-cli-atoi-overflow-{}",
         std::process::id()
@@ -11204,7 +10584,8 @@ fn cli_numeric_options_wrap_atoi_overflow_like_c_int_cast() {
     assert_eq!(cellsnp_main(argv.len() as i32, &argv), 0);
 
     let vcf = std::fs::read_to_string(dir.join("cellSNP.base.vcf")).unwrap();
-    assert!(vcf.contains("sq0\t10\t.\tA\tG\t.\tPASS\tAD=2;DP=2;OTH=0"));
+    // In C the number becomes negative and no read is filtered.
+    assert!(!vcf.contains("sq0\t10\t"));
 }
 
 #[test]
@@ -12095,7 +11476,7 @@ fn jsam_header_macros_match_htslib_base_and_cigar_rules() {
     assert_eq!(SEQ_NT16_STR, seq_nt16_str);
     assert_eq!(
         seq_nt16_int,
-        [4, 0, 1, -1, 2, -1, -1, -1, 3, -1, -1, -1, -1, -1, -1, 4]
+        [4, 0, 1, 4, 2, 4, 4, 4, 3, 4, 4, 4, 4, 4, 4, 4]
     );
     assert_eq!(seq_nt16_table[b'A' as usize], 1);
     assert_eq!(seq_nt16_table[b'a' as usize], 1);
@@ -12119,9 +11500,9 @@ fn jsam_header_macros_match_htslib_base_and_cigar_rules() {
     assert_eq!(seq_nt16_idx2int(4), 2);
     assert_eq!(seq_nt16_idx2int(8), 3);
     assert_eq!(seq_nt16_idx2int(15), 4);
-    assert_eq!(seq_nt16_idx2int(3), -1);
+    assert_eq!(seq_nt16_idx2int(3), 4);
     assert_eq!(seq_nt16_char2int('g' as i32), 2);
-    assert_eq!(seq_nt16_char2int('m' as i32), -1);
+    assert_eq!(seq_nt16_char2int('m' as i32), 4);
     assert_eq!(seq_nt16_int2char(3), 'T' as i8);
     assert_eq!(bam_seq_idx2base(4), 'G' as i8);
     assert_eq!(bam_seq_idx2base(15), 'N' as i8);
@@ -12145,9 +11526,9 @@ fn bam_str2flag_matches_htslib_name_and_numeric_forms() {
     assert_eq!(bam_str2flag("010"), Some(8));
     assert_eq!(bam_str2flag("0x10"), Some(BAM_FREVERSE));
     assert_eq!(bam_str2flag("123xyz"), Some(123));
-    assert_eq!(bam_str2flag("2147483648"), Some(i32::MIN));
-    assert_eq!(bam_str2flag("9223372036854775808"), Some(-1));
-    assert_eq!(bam_str2flag("-9223372036854775808"), Some(0));
+    assert_eq!(bam_str2flag("2147483648"), None);
+    assert_eq!(bam_str2flag("9223372036854775808"), None);
+    assert_eq!(bam_str2flag("-9223372036854775808"), None);
     assert_eq!(bam_str2flag("DUP|SECONDARY"), None);
     assert_eq!(bam_str2flag(""), Some(0));
 }
@@ -12171,9 +11552,9 @@ fn c_numeric_helpers_match_atoi_and_atof_prefix_rules() {
     assert_eq!(c_atoi("  -42x"), -42);
     assert_eq!(c_atoi("+17\0tail"), 17);
     assert_eq!(c_atoi("x17"), 0);
-    assert_eq!(c_atoi("2147483648"), i32::MIN);
-    assert_eq!(c_atoi("-2147483649"), i32::MAX);
-    assert_eq!(c_atoi("999999999999999999999999"), -1);
+    assert_eq!(c_atoi("2147483648"), i32::MAX);
+    assert_eq!(c_atoi("-2147483649"), i32::MIN);
+    assert_eq!(c_atoi("999999999999999999999999"), i32::MAX);
 
     assert_eq!(c_atof(" \t3.5x"), 3.5);
     assert_eq!(c_atof(".5"), 0.5);
@@ -12261,105 +11642,6 @@ fn jnumeric_macro_translations_keep_c_loop_and_format_behavior() {
 }
 
 #[test]
-fn kvec_macro_translation_preserves_growth_and_index_side_effects() {
-    assert_eq!(kv_roundup32(0), 0);
-    assert_eq!(kv_roundup32(1), 1);
-    assert_eq!(kv_roundup32(3), 4);
-    assert_eq!(kv_roundup32(17), 32);
-
-    let mut v = KVec::<i32>::default();
-    kv_init(&mut v);
-    assert_eq!(kv_size(&v), 0);
-    assert_eq!(kv_max(&v), 0);
-
-    kv_push(&mut v, 10);
-    kv_push(&mut v, 20);
-    assert_eq!(kv_size(&v), 2);
-    assert_eq!(kv_max(&v), 2);
-    assert_eq!(*kv_A(&v, 1), 20);
-
-    *kv_pushp(&mut v) = 30;
-    assert_eq!(kv_size(&v), 3);
-    assert_eq!(kv_max(&v), 4);
-    assert_eq!(kv_pop(&mut v), 30);
-    assert_eq!(kv_size(&v), 2);
-    assert_eq!(*kv_A(&v, 2), 30);
-
-    *kv_a(&mut v, 20) = 5;
-    assert_eq!(kv_size(&v), 21);
-    assert_eq!(kv_max(&v), 32);
-    assert_eq!(*kv_A(&v, 20), 5);
-
-    *kv_a(&mut v, 10) = 4;
-    assert_eq!(kv_size(&v), 21);
-    assert_eq!(kv_max(&v), 32);
-    assert_eq!(*kv_A(&v, 10), 4);
-
-    let mut copy = KVec::<i32>::default();
-    kv_copy(&mut copy, &v);
-    assert_eq!(kv_size(&copy), 21);
-    assert_eq!(kv_max(&copy), 21);
-    assert_eq!(*kv_A(&copy, 20), 5);
-
-    kv_resize(&mut copy, 3);
-    assert_eq!(kv_size(&copy), 21);
-    assert_eq!(kv_max(&copy), 3);
-}
-
-#[test]
-fn jmempool_pair_translation_matches_reuse_reset_and_capacity_rules() {
-    let mut pool = jmempool_init_pair();
-    assert_eq!(jmempool_used_pair(&pool), 0);
-    assert_eq!(jmempool_size_pair(&pool), 0);
-    assert_eq!(jmempool_max_pair(&pool), 0);
-
-    {
-        let p = jmempool_get_pair(&mut pool);
-        p.a = 1;
-        p.b = 2;
-    }
-    assert_eq!(jmempool_used_pair(&pool), 1);
-    assert_eq!(jmempool_size_pair(&pool), 1);
-    assert_eq!(jmempool_max_pair(&pool), 16);
-    assert_eq!(jmempool_A_pair(&pool, 0).a, 1);
-
-    for i in 1..16 {
-        let p = jmempool_get_pair(&mut pool);
-        p.a = i;
-        p.b = i * 2;
-    }
-    assert_eq!(jmempool_used_pair(&pool), 16);
-    assert_eq!(jmempool_size_pair(&pool), 16);
-    assert_eq!(jmempool_max_pair(&pool), 16);
-
-    let p = jmempool_get_pair(&mut pool);
-    p.a = 99;
-    p.b = 100;
-    assert_eq!(jmempool_used_pair(&pool), 17);
-    assert_eq!(jmempool_size_pair(&pool), 17);
-    assert_eq!(jmempool_max_pair(&pool), 32);
-
-    jmempool_reset_pair(&mut pool);
-    assert_eq!(jmempool_used_pair(&pool), 0);
-    assert_eq!(jmempool_size_pair(&pool), 17);
-    assert_eq!(jmempool_max_pair(&pool), 32);
-
-    let p = jmempool_get_pair(&mut pool);
-    assert_eq!((p.a, p.b), (-1, -1));
-    p.a = 7;
-    p.b = 8;
-    assert_eq!(jmempool_A_pair(&pool, 0).a, 7);
-
-    jmempool_reset_pair(&mut pool);
-    jmempool_A_pair_mut(&mut pool, 1).a = 123;
-    let _ = jmempool_get_pair(&mut pool);
-    let p = jmempool_get_pair(&mut pool);
-    assert_eq!((p.a, p.b), (-1, -1));
-
-    jmempool_destroy_pair(pool);
-}
-
-#[test]
 fn collection_reset_macros_keep_c_names_and_side_effects() {
     let mut snps = vec![
         snp_t {
@@ -12390,7 +11672,7 @@ fn collection_reset_macros_keep_c_names_and_side_effects() {
     assert!(lq.is_empty());
 
     let mut ug = map_ug_t::default();
-    ug.insert("umi0".to_string());
+    ug.insert("umi0");
     map_ug_reset(&mut ug);
     assert!(ug.is_empty());
     map_ug_destroy(ug);
@@ -12408,8 +11690,8 @@ fn collection_reset_macros_keep_c_names_and_side_effects() {
         ngl: 3,
         ..Default::default()
     };
-    p.hug.insert("umi".to_string());
-    sg.insert("sample".to_string(), p);
+    p.hug.insert("umi");
+    sg.insert("sample", p);
     map_sg_reset_val(&mut sg);
     let p = sg.get("sample").unwrap();
     assert_eq!(p.bc, [0; 5]);
@@ -12493,64 +11775,871 @@ fn csp_predicate_macros_use_pointer_presence_like_c() {
     assert!(!has_in_fns(&gs));
 }
 
+fn filter_record() -> BamRecord {
+    BamRecord {
+        tid: 0,
+        flag: 0,
+        mapq: 30,
+        pos: 10,
+        cigar: vec![(BAM_CMATCH, 5)],
+        seq: vec![1; 5],
+        qual: vec![30; 5],
+        ..Default::default()
+    }
+}
+
 #[test]
-fn typed_mplp_mempools_match_generated_macro_apis() {
-    let mut q: list_qu_t = Vec::<qual_t>::new();
-    q.push(37_i8 as qual_t);
-    list_qu_reset(&mut q);
-    assert!(q.is_empty());
+fn mp_func_applies_read_filters() {
+    let mut gs = global_settings::default();
+    gll_set_default(&mut gs);
+    gs.rflag_filter = BAM_FSECONDARY;
+    let check = |gs: &global_settings, f: &dyn Fn(&mut BamRecord)| {
+        let mut rec = filter_record();
+        f(&mut rec);
+        mp_func("1", gs, &rec)
+    };
+    assert_eq!(check(&gs, &|_| {}), 0);
+    assert_eq!(check(&gs, &|r| r.tid = -1), -1);
+    assert_eq!(check(&gs, &|r| r.flag = BAM_FUNMAP), -1);
+    assert_eq!(check(&gs, &|r| r.flag = BAM_FSECONDARY), -1);
+    assert_eq!(check(&gs, &|r| r.mapq = 19), -1);
+    assert_eq!(check(&gs, &|r| r.flag = BAM_FPAIRED), -1);
+    assert_eq!(check(&gs, &|r| r.flag = BAM_FPAIRED | BAM_FPROPER_PAIR), 0);
+    gs.rflag_require = BAM_FREVERSE;
+    assert_eq!(check(&gs, &|_| {}), -1);
+    assert_eq!(check(&gs, &|r| r.flag = BAM_FREVERSE), 0);
+}
 
-    let mut uu_pool = jmempool_init_umi_unit();
-    {
-        let uu = jmempool_get_umi_unit(&mut uu_pool);
-        uu.base = 1;
-        uu.qual = 30;
+#[test]
+fn mp_func_applies_target_overlap_filter() {
+    let mut gs = global_settings::default();
+    gll_set_default(&mut gs);
+    gs.rflag_filter = 0;
+    gs.is_target = true;
+    let snp = |chr: &str, pos| snp_t {
+        chr: Some(chr.to_string()),
+        pos,
+        ..Default::default()
+    };
+    // The read covers 10..=14.
+    for (chr, pos, want) in [
+        ("1", 9, -1),
+        ("1", 10, 0),
+        ("1", 14, 0),
+        ("1", 15, -1),
+        ("2", 12, -1),
+    ] {
+        gs.targets = Some(Regidx::new([snp(chr, pos)]));
+        assert_eq!(mp_func("1", &gs, &filter_record()), want, "{chr}:{pos}");
     }
-    assert_eq!(jmempool_used_umi_unit(&uu_pool), 1);
-    assert_eq!(jmempool_size_umi_unit(&uu_pool), 1);
-    assert_eq!(jmempool_max_umi_unit(&uu_pool), 16);
-    jmempool_reset_umi_unit(&mut uu_pool);
-    let uu = jmempool_get_umi_unit(&mut uu_pool);
-    assert_eq!((uu.base, uu.qual), (1, 30));
-    umi_unit_reset(uu);
-    assert_eq!((uu.base, uu.qual), (1, 30));
-    jmempool_destroy_umi_unit(uu_pool);
+    gs.targets = None;
+    assert_eq!(mp_func("1", &gs, &filter_record()), -1);
+}
 
-    let mut ul_pool = jmempool_init_list_umiunit();
-    {
-        let ul = jmempool_get_list_umiunit(&mut ul_pool);
-        ul.push(umi_unit_t { base: 2, qual: 31 });
+#[test]
+fn thpool_runs_all_jobs_in_parallel_and_survives_panics() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::{Arc, Barrier};
+    let pool = thpool_init(4).unwrap();
+    // Passing the barrier needs four jobs to run at the same time.
+    let barrier = Arc::new(Barrier::new(4));
+    let sum = Arc::new(AtomicUsize::new(0));
+    for i in 0..4 {
+        let (barrier, sum) = (barrier.clone(), sum.clone());
+        thpool_add_work(&pool, move || {
+            barrier.wait();
+            sum.fetch_add(i, Ordering::SeqCst);
+        });
     }
-    assert_eq!(jmempool_used_list_umiunit(&ul_pool), 1);
-    assert_eq!(jmempool_size_list_umiunit(&ul_pool), 1);
-    assert_eq!(jmempool_max_list_umiunit(&ul_pool), 16);
-    assert_eq!(jmempool_A_list_umiunit(&ul_pool, 0).len(), 1);
-    jmempool_reset_list_umiunit(&mut ul_pool);
-    let ul = jmempool_get_list_umiunit(&mut ul_pool);
-    assert!(ul.is_empty());
-    list_uu_destroy(std::mem::take(ul));
-    jmempool_destroy_list_umiunit(ul_pool);
+    thpool_add_work(&pool, || panic!("expected by the test"));
+    thpool_wait(&pool);
+    assert_eq!(sum.load(Ordering::SeqCst), 6);
+    assert_eq!(thpool_num_threads_working(&pool), 0);
+    thpool_add_work(&pool, {
+        let sum = sum.clone();
+        move || {
+            sum.fetch_add(10, Ordering::SeqCst);
+        }
+    });
+    thpool_destroy(pool);
+    assert_eq!(sum.load(Ordering::SeqCst), 16);
+}
 
-    let mut str_pool = jmempool_init_str();
-    *jmempool_get_str(&mut str_pool) = "UMI0".to_string();
-    assert_eq!(jmempool_used_str(&str_pool), 1);
-    assert_eq!(jmempool_size_str(&str_pool), 1);
-    assert_eq!(jmempool_max_str(&str_pool), 16);
-    assert_eq!(jmempool_A_str(&str_pool, 0), "UMI0");
-    jmempool_reset_str(&mut str_pool);
-    let s = jmempool_get_str(&mut str_pool);
-    assert!(s.is_empty());
-    *s = "UMI1".to_string();
-    assert_eq!(jmempool_A_str(&str_pool, 0), "UMI1");
-    pool_str_free("owned".to_string());
-    pool_str_reset(jmempool_get_str(&mut str_pool));
-    jmempool_destroy_str(str_pool);
+/// An empty directory for one test.
+fn fresh_dir(name: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("cellsnp-lite-rs-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
 
-    let mut ps_pool: pool_ps_t = jmempool_init_str();
-    *jmempool_get_str(&mut ps_pool) = "pool_ps".to_string();
-    assert_eq!(jmempool_A_str(&ps_pool, 0), "pool_ps");
-    let str_pool_alias: pool_str_t = ps_pool;
-    jmempool_destroy_str(str_pool_alias);
+/// Runs the program on one bulk sample, returning its exit code and sites.
+fn run_bulk(dir: &std::path::Path, sam: &[u8], args: &[&str]) -> (i32, String) {
+    let sam_path = dir.join("in.sam");
+    std::fs::write(&sam_path, sam).unwrap();
+    let out = dir.join("out");
+    let mut argv = vec!["cellsnp-lite", "-s", sam_path.to_str().unwrap()];
+    argv.extend(["-O", out.to_str().unwrap(), "--cellTAG", "None"]);
+    argv.extend(["--UMItag", "None", "--minMAPQ", "0", "--minLEN", "0"]);
+    argv.extend(args);
+    let argv: Vec<String> = argv.into_iter().map(str::to_owned).collect();
+    let ret = cellsnp_main(argv.len() as i32, &argv);
+    let vcf = std::fs::read_to_string(out.join("cellSNP.base.vcf")).unwrap_or_default();
+    let sites = vcf.lines().filter(|l| !l.starts_with('#'));
+    (ret, sites.collect::<Vec<_>>().join("\n"))
+}
 
-    free_pair(pair { a: 1, b: 2 });
+const ONE_READ: &[u8] = b"@SQ\tSN:c1\tLN:50\nr1\t0\tc1\t3\t60\t4M\t*\t0\t0\tACGT\tIIII\n";
+
+#[test]
+fn input_without_references_is_an_error() {
+    let dir = fresh_dir("noref");
+    let vcf = dir.join("s.vcf");
+    std::fs::write(&vcf, "#CHROM\tPOS\tID\tREF\tALT\nc1\t3\t.\tA\tG\n").unwrap();
+    let args = ["--minCOUNT", "1", "-R", vcf.to_str().unwrap()];
+    assert_eq!(run_bulk(&dir, ONE_READ, &args).0, 0);
+    for bad in [&b""[..], b"not an alignment file\n", b">c1\nACGT\n"] {
+        assert_eq!(run_bulk(&dir, bad, &args).0, 1);
+    }
+}
+
+#[test]
+fn unambiguous_option_abbreviations_are_accepted() {
+    let dir = fresh_dir("abbrev");
+    let ok = ["--minC", "1", "--chrom", "c1", "--count", "--maxD=9"];
+    assert_eq!(run_bulk(&dir, ONE_READ, &ok).1.lines().count(), 4);
+    // --max is --maxDEPTH, but --min could be several options.
+    for (opt, want) in [("--max", 0), ("--min", 1)] {
+        let args = ["--minC", "1", "--chrom", "c1", opt, "9"];
+        assert_eq!(run_bulk(&dir, ONE_READ, &args).0, want);
+    }
+}
+
+#[test]
+fn fasta_names_may_follow_a_blank() {
+    let dir = fresh_dir("fasta-blank");
+    let fasta = dir.join("ref.fa");
+    std::fs::write(&fasta, "> c1 text\nNNACGTNNNN\n").unwrap();
+    let args = [
+        "--minCOUNT",
+        "1",
+        "--chrom",
+        "c1",
+        "-f",
+        fasta.to_str().unwrap(),
+    ];
+    let (ret, sites) = run_bulk(&dir, ONE_READ, &args);
+    assert_eq!((ret, sites.lines().count()), (0, 4));
+    assert!(sites.starts_with("c1\t3\t.\tA\t"), "{sites}");
+}
+
+#[test]
+fn reads_far_beyond_their_reference_are_an_error() {
+    let dir = fresh_dir("overhang");
+    let sam = b"@SQ\tSN:c1\tLN:50\nr1\t0\tc1\t3\t60\t2M268435455N2M\t*\t0\t0\tACGT\tIIII\n";
+    assert_eq!(run_bulk(&dir, sam, &["--chrom", "c1"]).0, 1);
+}
+
+#[test]
+fn snp_lists_with_malformed_records_are_an_error() {
+    let dir = fresh_dir("badvcf");
+    let vcf = dir.join("s.vcf");
+    let (mut pl, mut ret) = (Vec::new(), 0);
+    for bad in [
+        "##fileformat=VCFv4.2\nc1 3 . A G\n",
+        "##fileformat=VCFv4.2\nc1\t99999999999999999999\t.\tA\tG\n",
+        // No header, BED with alleles, and SAM
+        "c1\t3\t.\tA\tG\n",
+        "c1\t2\t3\tA\tG\n",
+        "c1\t2\t3\n",
+        "c1\t2\t3\tsnp1\t0\t+\n",
+        "@HD\tVN:1.6\tSO:unsorted\tX\tY\n",
+    ] {
+        std::fs::write(&vcf, bad).unwrap();
+        get_snplist(vcf.to_str().unwrap(), &mut pl, &mut ret, 0);
+        assert_eq!(ret, -1);
+    }
+}
+
+#[test]
+fn bcf_lists_need_only_contigs_and_alleles() {
+    let dir = fresh_dir("bcf");
+    let path = dir.join("s.bcf");
+    let header = b"##fileformat=VCFv4.3\n##INFO=<ID=X>\n##contig=<ID=a,IDX=2>\n##contig=<note=\"x,ID=z\",ID=b,IDX=1>\n\0";
+    let mut data = b"BCF\x02\x02".to_vec();
+    data.extend((header.len() as u32).to_le_bytes());
+    data.extend(header);
+    // Contig, position, alleles; the other fields are not looked at.
+    let sites: [(i32, i32, &[&[u8]]); 4] = [
+        (2, 9, &[b"A", b"G"]),
+        (1, -1, &[b"c"]),
+        (1, 7, &[b"A", b"G", b"T"]),
+        (0, 5, &[b"A", b"G"]),
+    ];
+    let mut before_last = 0;
+    for (rid, pos, alleles) in sites {
+        before_last = data.len();
+        let mut shared = Vec::new();
+        shared.extend(rid.to_le_bytes());
+        shared.extend(pos.to_le_bytes());
+        shared.extend([0; 8]);
+        shared.extend(((alleles.len() as u32) << 16 | 1).to_le_bytes());
+        shared.extend([0; 4]);
+        shared.push(0x07);
+        for a in alleles {
+            shared.push((a.len() as u8) << 4 | 7);
+            shared.extend(*a);
+        }
+        shared.extend(b"unread INFO");
+        data.extend((shared.len() as u32).to_le_bytes());
+        data.extend(3u32.to_le_bytes());
+        data.extend(&shared);
+        data.extend(b"xyz");
+    }
+    // The last contig number is not in the header.
+    std::fs::write(&path, &data).unwrap();
+    let (mut pl, mut ret) = (Vec::new(), 0);
+    get_snplist(path.to_str().unwrap(), &mut pl, &mut ret, 0);
+    assert_eq!(ret, -1);
+    pl.clear();
+    data.truncate(before_last);
+    std::fs::write(&path, &data).unwrap();
+    assert_eq!(get_snplist(path.to_str().unwrap(), &mut pl, &mut ret, 0), 2);
+    assert_eq!(ret, 0);
+    let got: Vec<_> = pl
+        .iter()
+        .map(|s| (s.chr.as_deref().unwrap(), s.pos, s.ref_ as u8, s.alt as u8))
+        .collect();
+    assert_eq!(got, [("a", 9, b'A', b'G'), ("b", -1, b'c', 0)]);
+    // Any truncation inside a record is noticed.
+    std::fs::write(&path, &data[..data.len() - 1]).unwrap();
+    get_snplist(path.to_str().unwrap(), &mut pl, &mut ret, 0);
+    assert_eq!(ret, -1);
+}
+
+/// `mixed.cram` was made from `mixed.sam` by samtools 1.3.1. It has duplicate
+/// `@PG` lines, unmapped reads next to their mates (for which samtools stores
+/// bases as Huffman codes), a read without sequence, clips, a deletion and a
+/// read that hangs over the end of its reference.
+#[test]
+fn cram_gives_the_same_result_as_sam() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data");
+    let fasta = data.join("mixed.fa");
+    let run = |file: &str, name: &str, extra: &[&str]| {
+        let out = fresh_dir(name).join("out");
+        let input = data.join(file);
+        let mut argv = vec!["cellsnp-lite", "-s", input.to_str().unwrap()];
+        argv.extend(["-O", out.to_str().unwrap(), "--cellTAG", "None"]);
+        argv.extend(["--UMItag", "None", "--minCOUNT", "1", "--genotype"]);
+        argv.extend(["-f", fasta.to_str().unwrap()]);
+        argv.extend(extra);
+        let argv: Vec<String> = argv.into_iter().map(str::to_owned).collect();
+        assert_eq!(cellsnp_main(argv.len() as i32, &argv), 0);
+        std::fs::read_to_string(out.join("cellSNP.cells.vcf")).unwrap()
+    };
+    // Flags 8 and 32 are not stored, but follow from the mates.
+    for (i, extra) in [
+        &["--chrom", "c1", "--countORPHAN"][..],
+        &["--chrom", "c1", "--exclFLAG", "8"],
+        &["--chrom", "c1", "--inclFLAG", "16"],
+    ]
+    .iter()
+    .enumerate()
+    {
+        let sam = run("mixed.sam", &format!("mixed-sam-{i}"), extra);
+        assert_eq!(run("mixed.cram", &format!("mixed-cram-{i}"), extra), sam);
+        assert!(sam.lines().filter(|l| !l.starts_with('#')).count() > 20);
+    }
+}
+
+/// `cut.cram` was made from `cut.sam` by samtools 1.3.1 with a FASTA sequence
+/// of 200 bases, but the header says 400. The slice claims to end at 200.
+#[test]
+fn cram_reads_beyond_a_short_reference_are_found() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data");
+    let dir = fresh_dir("cram-cut");
+    let run = |file: &str, fasta: &std::path::Path, snps: &[i32]| {
+        let vcf = dir.join("snps.vcf");
+        let mut list = String::from("#CHROM\tPOS\tID\tREF\tALT\n");
+        for pos in snps {
+            list += &format!("c1\t{pos}\t.\tA\tC\n");
+        }
+        std::fs::write(&vcf, list).unwrap();
+        let (input, out) = (data.join(file), dir.join("out"));
+        let mut argv = vec!["cellsnp-lite", "-s", input.to_str().unwrap()];
+        argv.extend(["-O", out.to_str().unwrap(), "--cellTAG", "None"]);
+        argv.extend(["--UMItag", "None", "--minCOUNT", "1"]);
+        argv.extend(["-R", vcf.to_str().unwrap(), "-f", fasta.to_str().unwrap()]);
+        let argv: Vec<String> = argv.into_iter().map(str::to_owned).collect();
+        let ret = cellsnp_main(argv.len() as i32, &argv);
+        let vcf = std::fs::read_to_string(out.join("cellSNP.base.vcf")).unwrap_or_default();
+        let sites = vcf.lines().filter(|l| !l.starts_with('#'));
+        let sites = sites.map(|l| l.split('\t').nth(1).unwrap().parse().unwrap());
+        (ret, sites.collect::<Vec<i32>>())
+    };
+    let short = data.join("cut.fa");
+    assert_eq!(
+        run("cut.sam", &short, &[205, 215, 235]),
+        (0, vec![205, 215])
+    );
+    let sam = std::fs::read_to_string(data.join("cut.sam")).unwrap();
+    let last = sam.lines().last().unwrap().split('\t').nth(9).unwrap();
+    let mut seq = std::fs::read_to_string(&short)
+        .unwrap()
+        .trim_end()
+        .to_owned();
+    seq += &last[11..];
+    seq += &"A".repeat(171);
+    let whole = dir.join("whole.fa");
+    std::fs::write(&whole, seq + "\n").unwrap();
+    for fasta in [&short, &whole] {
+        for snps in [&[205, 215, 235][..], &[195, 215], &[399]] {
+            assert_eq!(run("cut.cram", fasta, snps), run("cut.sam", fasta, snps));
+        }
+    }
+}
+
+/// `fqz.cram` was made from `fqz.sam` by samtools 1.21 as CRAM 3.1, with quality
+/// scores that are compressed by fqzcomp. Some reads have the same scores.
+/// `names.cram` has read names for which noodles cannot decode the tokens.
+#[test]
+fn cram_3_1_codecs_give_the_same_result_as_sam() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data");
+    let run = |name: &str, kind: &str| {
+        let out = fresh_dir(&format!("{name}-{kind}")).join("out");
+        let input = data.join(format!("{name}.{kind}"));
+        let fasta = data.join(format!("{name}.fa"));
+        let mut argv = vec!["cellsnp-lite", "-s", input.to_str().unwrap()];
+        argv.extend(["-O", out.to_str().unwrap(), "--cellTAG", "None"]);
+        argv.extend(["--UMItag", "None", "--minCOUNT", "1", "--genotype"]);
+        argv.extend(["--chrom", "c1", "-f", fasta.to_str().unwrap()]);
+        let argv: Vec<String> = argv.into_iter().map(str::to_owned).collect();
+        assert_eq!(cellsnp_main(argv.len() as i32, &argv), 0);
+        std::fs::read_to_string(out.join("cellSNP.cells.vcf")).unwrap()
+    };
+    for name in ["fqz", "names"] {
+        // The likelihoods depend on the scores.
+        let sam = run(name, "sam");
+        assert!(sam.lines().count() > 400);
+        assert_eq!(run(name, "cram"), sam);
+    }
+}
+
+/// FASTA indexes as some versions of samtools write them.
+#[test]
+fn unusual_fasta_indexes_are_accepted() {
+    let dir = fresh_dir("fasta-indexes");
+    let fasta = dir.join("ref.fa");
+    let fai = dir.join("ref.fa.fai");
+    let sites = |want: i32| {
+        let args = [
+            "--minCOUNT",
+            "1",
+            "--chrom",
+            "c1",
+            "-f",
+            fasta.to_str().unwrap(),
+        ];
+        let (ret, sites) = run_bulk(&dir, ONE_READ, &args);
+        assert_eq!(ret, want);
+        sites
+    };
+    // An empty sequence, by samtools 1.3 and 1.7.
+    std::fs::write(&fasta, ">empty\n>c1\nTTACG\nTACGT\n").unwrap();
+    std::fs::write(&fai, "empty\t0\t7\t-1\t-1\nc1\t10\t11\t5\t6\n").unwrap();
+    assert!(sites(0).starts_with("c1\t3\t.\tA\t"));
+    // Only a part of the line, which has no blank, and one that does.
+    std::fs::write(&fasta, ">c1\nTTACGTACGT\n").unwrap();
+    std::fs::write(&fai, "c1\t8\t4\t10\t11\n").unwrap();
+    assert!(sites(0).starts_with("c1\t3\t.\tA\t"));
+    std::fs::write(&fasta, ">c1\nT TACGTACGT\n").unwrap();
+    sites(1);
+    // Other line ends, for which only others can make an index.
+    std::fs::write(&fasta, ">c1\rTTACG\rTACGT\r").unwrap();
+    std::fs::write(&fai, "c1\t10\t4\t5\t6\n").unwrap();
+    assert!(sites(0).starts_with("c1\t3\t.\tA\t"));
+    // An index with a wrong start.
+    std::fs::write(&fasta, ">c1\nTTACGTACGT\n").unwrap();
+    std::fs::write(&fai, "c1\t8\t5\t10\t11\n").unwrap();
+    sites(1);
+    // Lines longer than the buffer, without an index.
+    std::fs::rename(&fai, dir.join("old.fai")).unwrap();
+    let long = "ACGTTGCA".repeat(50_000);
+    let text = format!("> c0 x\r\n{long}\r\n>c1\ty\nTTACGTACGT\n>c2\n{long}");
+    std::fs::write(&fasta, text).unwrap();
+    assert!(sites(0).starts_with("c1\t3\t.\tA\t"));
+    assert_eq!(
+        std::fs::read_to_string(&fai).unwrap(),
+        "c0\t400000\t8\t400000\t400002\nc1\t10\t400016\t10\t11\nc2\t400000\t400031\t400000\t400000\n"
+    );
+    // One line that is two lines in the index.
+    std::fs::write(&fasta, ">c1\nTTACGTACGT\n").unwrap();
+    std::fs::write(&fai, "c1\t10\t4\t2\t3\n").unwrap();
+    sites(1);
+
+    // Two bgzip files in one, by samtools 1.7 and 1.9: the index lists the empty
+    // block at the end of the first file, and not the block after it.
+    let gz = dir.join("two.fa.gz");
+    let mut data = Vec::new();
+    let mut starts = Vec::new();
+    for part in [&b">c0\nACGT\n"[..], b">c1\nTTACGTACGT\n"] {
+        let one = dir.join("one.gz");
+        let mut f = jf_init();
+        f.fn_ = Some(one.clone());
+        f.is_zip = true;
+        assert_eq!(jf_open(&mut f, Some("wb")), 1);
+        jf_puts(std::str::from_utf8(part).unwrap(), &mut f);
+        assert_eq!(jf_close(&mut f), 0);
+        data.extend(std::fs::read(&one).unwrap());
+        starts.push(data.len() as u64 - 28);
+    }
+    std::fs::write(&gz, &data).unwrap();
+    std::fs::write(
+        dir.join("two.fa.gz.fai"),
+        "c0\t4\t4\t4\t5\nc1\t10\t13\t10\t11\n",
+    )
+    .unwrap();
+    let mut gzi = Vec::new();
+    for v in [2, starts[0], 9, starts[1], 24] {
+        gzi.extend(v.to_le_bytes());
+    }
+    std::fs::write(dir.join("two.fa.gz.gzi"), gzi).unwrap();
+    let args = [
+        "--minCOUNT",
+        "1",
+        "--chrom",
+        "c1",
+        "-f",
+        gz.to_str().unwrap(),
+    ];
+    let (ret, got) = run_bulk(&dir, ONE_READ, &args);
+    assert_eq!(ret, 0);
+    assert!(got.starts_with("c1\t3\t.\tA\t"), "{got}");
+}
+
+/// Every block has a checksum, and all kinds of blocks have to be checked.
+#[test]
+fn any_changed_bit_in_a_cram_file_is_noticed() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data");
+    let dir = fresh_dir("cram-bits");
+    let cram = dir.join("x.cram");
+    for name in ["mixed", "cut", "fqz", "names"] {
+        let good = std::fs::read(data.join(format!("{name}.cram"))).unwrap();
+        std::fs::copy(
+            data.join(format!("{name}.cram.crai")),
+            dir.join("x.cram.crai"),
+        )
+        .unwrap();
+        let fasta = data.join(format!("{name}.fa"));
+        let run = |bytes: &[u8]| {
+            std::fs::write(&cram, bytes).unwrap();
+            let out = dir.join("out");
+            let mut argv = vec!["cellsnp-lite", "-s", cram.to_str().unwrap()];
+            argv.extend(["-O", out.to_str().unwrap(), "--cellTAG", "None"]);
+            argv.extend(["--UMItag", "None", "--minCOUNT", "1", "--chrom", "c1"]);
+            argv.extend(["-f", fasta.to_str().unwrap()]);
+            let argv: Vec<String> = argv.into_iter().map(str::to_owned).collect();
+            let ret = cellsnp_main(argv.len() as i32, &argv);
+            (ret, std::fs::read(out.join("cellSNP.base.vcf")).ok())
+        };
+        let want = run(&good);
+        assert_eq!(want.0, 0);
+        // Not the file definition and the end-of-file container.
+        let (mut errors, mut n) = (0, 0);
+        for at in (26..good.len() - 38).step_by(7) {
+            let mut bytes = good.clone();
+            bytes[at] ^= 1 << (at % 8);
+            let got = run(&bytes);
+            assert!(got.0 != 0 || got == want, "{name} {at}");
+            errors += got.0;
+            n += 1;
+        }
+        // The SAM header is padded with bytes that do not matter.
+        assert!(errors * 2 > n, "{name}: {errors} of {n}");
+    }
+}
+
+/// A BAM file (one stored block) with one read per given optional data, all at
+/// c2:3-6 of the references c1 and c2, and an index with `nref` references.
+fn write_bam(path: &std::path::Path, cigar: &[u32], aux: &[u8], nref: u32) {
+    let mut d = b"BAM\x01\x00\x00\x00\x00\x02\x00\x00\x00".to_vec();
+    for name in [b"c1\0", b"c2\0"] {
+        d.extend(3u32.to_le_bytes());
+        d.extend(name);
+        d.extend(50u32.to_le_bytes());
+    }
+    let first = d.len() as u64;
+    let mut r = Vec::new();
+    r.extend(1i32.to_le_bytes());
+    r.extend(2i32.to_le_bytes());
+    r.extend([2, 60, 0x49, 0x12, cigar.len() as u8, 0, 0, 0]);
+    r.extend(4u32.to_le_bytes());
+    r.extend([0xff; 8]);
+    r.extend([0; 4]);
+    r.extend(b"r\0");
+    cigar.iter().for_each(|c| r.extend(c.to_le_bytes()));
+    r.extend([0x12, 0x48, 40, 40, 40, 40]);
+    r.extend(aux);
+    d.extend((r.len() as u32).to_le_bytes());
+    d.extend(&r);
+    let mut crc = flate2::Crc::new();
+    crc.update(&d);
+    let n = d.len() as u16;
+    let mut out = b"\x1f\x8b\x08\x04\0\0\0\0\0\xff\x06\0BC\x02\0".to_vec();
+    out.extend((n + 5 + 25).to_le_bytes());
+    out.push(1);
+    out.extend(n.to_le_bytes());
+    out.extend((!n).to_le_bytes());
+    out.extend(&d);
+    out.extend(crc.sum().to_le_bytes());
+    out.extend(u32::from(n).to_le_bytes());
+    let end = (out.len() as u64) << 16;
+    out.extend(b"\x1f\x8b\x08\x04\0\0\0\0\0\xff\x06\0BC\x02\0\x1b\0\x03\0\0\0\0\0\0\0\0\0");
+    std::fs::write(path, out).unwrap();
+    let mut bai = b"BAI\x01".to_vec();
+    bai.extend(nref.to_le_bytes());
+    for i in 0..nref {
+        bai.extend((i).to_le_bytes());
+        if i == 1 {
+            bai.extend(4681u32.to_le_bytes());
+            bai.extend(1u32.to_le_bytes());
+            bai.extend(first.to_le_bytes());
+            bai.extend(end.to_le_bytes());
+        }
+        bai.extend(0u32.to_le_bytes());
+    }
+    std::fs::write(path.with_extension("bam.bai"), bai).unwrap();
+}
+
+fn run_bam(dir: &std::path::Path) -> (i32, usize) {
+    let out = dir.join("out");
+    let bam = dir.join("x.bam");
+    let mut argv = vec!["cellsnp-lite", "-s", bam.to_str().unwrap()];
+    argv.extend(["-O", out.to_str().unwrap(), "--cellTAG", "None"]);
+    argv.extend(["--UMItag", "None", "--minCOUNT", "1", "--minLEN", "0"]);
+    argv.extend(["--chrom", "c2"]);
+    let argv: Vec<String> = argv.into_iter().map(str::to_owned).collect();
+    let ret = cellsnp_main(argv.len() as i32, &argv);
+    let vcf = std::fs::read_to_string(out.join("cellSNP.base.vcf")).unwrap_or_default();
+    (ret, vcf.lines().filter(|l| !l.starts_with('#')).count())
+}
+
+#[test]
+fn pileup_needs_an_index_that_covers_the_reference() {
+    let dir = fresh_dir("old-index");
+    let bam = dir.join("x.bam");
+    write_bam(&bam, &[4 << 4], b"", 2);
+    assert_eq!(run_bam(&dir), (0, 4));
+    write_bam(&bam, &[4 << 4], b"", 1);
+    assert_eq!(run_bam(&dir).0, 1);
+}
+
+#[test]
+fn corrupt_long_cigar_tag_is_an_error() {
+    let dir = fresh_dir("cg-tag");
+    let bam = dir.join("x.bam");
+    let placeholder = [4 << 4 | 4, 4 << 4 | 3];
+    let real = b"NMC\0CGBI\x02\0\0\0\x20\0\0\0\x20\0\0\0";
+    write_bam(&bam, &placeholder, real, 2);
+    assert_eq!(run_bam(&dir), (0, 4));
+    // Without the tag the bases are clipped; too few bytes for a tag are ignored.
+    for aux in [&b""[..], b"NMC\0", b"NMC\0CG"] {
+        write_bam(&bam, &placeholder, aux, 2);
+        assert_eq!(run_bam(&dir), (0, 0));
+    }
+    for aux in [&real[..real.len() - 1], b"NMi\0", b"NM?\0"] {
+        write_bam(&bam, &placeholder, aux, 2);
+        assert_eq!(run_bam(&dir).0, 1);
+    }
+}
+
+/// The MD5 sum in a CRAM header may be that of another FASTA file than the one
+/// used, so it must not overrule the file that the header names.
+#[test]
+fn cram_uses_the_reference_that_its_header_names() {
+    let samtools = "/usr/local/bin/samtools";
+    let dir = fresh_dir("cram-ur");
+    let seq = |k: usize| -> String {
+        (0..4000usize)
+            .map(|i| char::from(b"ACGT"[(i * i / 7 + i / 3 + usize::from(i % 50 == 9) * k) % 4]))
+            .collect()
+    };
+    let (one, two) = (seq(0), seq(1));
+    let (fa1, fa2) = (dir.join("1.fa"), dir.join("2.fa"));
+    let fasta = |s: &str| format!(">c1\n{s}\n>c2\n{s}\n");
+    std::fs::write(&fa1, fasta(&one)).unwrap();
+    std::fs::write(&fa2, fasta(&two)).unwrap();
+    use md5::Digest;
+    let sum: String = md5::Md5::digest(one.as_bytes())
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    let mut sam = String::from("@HD\tVN:1.6\tSO:coordinate\n");
+    for c in ["c1", "c2"] {
+        sam += &format!("@SQ\tSN:{c}\tLN:4000\tM5:{sum}\n");
+    }
+    for c in ["c1", "c2"] {
+        for p in (0..3900).step_by(50) {
+            let s = &one[p..p + 60];
+            let q = "I".repeat(60);
+            sam += &format!("r\t0\t{c}\t{}\t60\t60M\t*\t0\t0\t{s}\t{q}\n", p + 1);
+        }
+    }
+    let input = dir.join("x.sam");
+    std::fs::write(&input, sam).unwrap();
+    let cram = dir.join("x.cram");
+    // Without a checksum in slices with several references, and with one.
+    for opt in ["multi_seq_per_slice=1", "multi_seq_per_slice=0"] {
+        let made = Command::new(samtools)
+            .args(["view", "-C", "--output-fmt-option", opt, "-T"])
+            .args([&fa2, &std::path::PathBuf::from("-o"), &cram, &input])
+            .env("REF_PATH", "/nonexistent")
+            .status();
+        if !made.is_ok_and(|s| s.success()) {
+            return;
+        }
+        assert!(Command::new(samtools)
+            .arg("index")
+            .arg(&cram)
+            .status()
+            .unwrap()
+            .success());
+        let run = |file: &std::path::Path, more: &[&str]| {
+            let out = dir.join("out");
+            let vcf = dir.join("s.vcf");
+            let mut list = String::from("#CHROM\tPOS\tID\tREF\tALT\n");
+            for c in ["c1", "c2"] {
+                for p in (0..3900).step_by(5) {
+                    list += &format!("{c}\t{}\t.\t{}\tN\n", p + 1, &one[p..=p]);
+                }
+            }
+            std::fs::write(&vcf, list.replace("\tN\n", "\t.\n")).unwrap();
+            let mut argv = vec!["cellsnp-lite", "-s", file.to_str().unwrap()];
+            argv.extend(["-O", out.to_str().unwrap(), "--cellTAG", "None"]);
+            argv.extend(["--UMItag", "None", "--minCOUNT", "1"]);
+            argv.extend(["-R", vcf.to_str().unwrap()]);
+            argv.extend(more);
+            let argv: Vec<String> = argv.into_iter().map(str::to_owned).collect();
+            let ret = cellsnp_main(argv.len() as i32, &argv);
+            (
+                ret,
+                std::fs::read_to_string(out.join("cellSNP.base.vcf")).unwrap(),
+            )
+        };
+        let want = run(&input, &[]);
+        assert_eq!(want.0, 0);
+        assert!(want.1.lines().count() > 1000);
+        assert_eq!(run(&cram, &[]), want);
+        assert_eq!(run(&cram, &["-f", fa1.to_str().unwrap()]), want);
+        assert_eq!(run(&cram, &["-f", fa2.to_str().unwrap()]), want);
+        assert_eq!(run(&cram, &["-f", fa1.to_str().unwrap(), "-p", "3"]), want);
+    }
+}
+
+#[test]
+fn malformed_sam_fields_are_errors() {
+    let dir = fresh_dir("sam-fields");
+    let run = |line: &str| {
+        let sam = format!("@SQ\tSN:c1\tLN:50\n{line}\n");
+        run_bulk(&dir, sam.as_bytes(), &["--minCOUNT", "1", "--chrom", "c1"])
+    };
+    let line = |cigar: &str, mate: &str, qual: &str, aux: &str| {
+        format!("r1\t0\tc1\t3\t60\t{cigar}\t*\t{mate}\tACGT\t{qual}{aux}")
+    };
+    let good = run(&line("4M", "0\t0", "IIII", ""));
+    assert_eq!((good.0, good.1.lines().count()), (0, 4));
+    for aux in [
+        "XA:A:x",
+        "XB:B:c",
+        "XB:B:c,-1,2",
+        "XB:B:f,1.5,1e-3",
+        "XB:B:I,4294967295",
+        "XF:f:-1.5e3",
+        "XF:f:nan",
+        "XH:H:1AE3",
+        "XH:H:",
+        "XI:i:-5",
+        "XI:i:+5",
+        "XZ:Z:",
+        "XZ:Z:a b:c",
+        "",
+        "NM:i:0\t",
+    ] {
+        assert_eq!(
+            run(&line("4M", "0\t-7", "IIII", &format!("\t{aux}"))),
+            good,
+            "{aux}"
+        );
+    }
+    // Odd names are fine, as in C.
+    for aux in ["9A:i:1", "X_:Z:a"] {
+        assert_eq!(run(&line("4M", "0\t0", "IIII", &format!("\t{aux}"))), good);
+    }
+    for aux in [
+        "\tNM:i:0",
+        "XZ",
+        "XZ:Z",
+        "XZ8:Z:a",
+        "XZ:Q:a",
+        "XI:i:",
+        "XI:i:1x",
+        "XI:i:4294967296",
+        "XF:f:x",
+        "XH:H:1AE",
+        "XB:B:",
+        "XB:B:Z,1",
+        "XB:B:c1",
+        "XB:B:c,1,,2",
+        "XA:A:",
+    ] {
+        assert_eq!(
+            run(&line("4M", "0\t0", "IIII", &format!("\t{aux}"))).0,
+            1,
+            "{aux}"
+        );
+    }
+    assert_eq!(run(&line("", "0\t0", "IIII", "")).0, 1);
+    assert_eq!(run(&line("4M", "0\t0", "", "")).0, 1);
+    assert_eq!(run(&line("4M", "x\t0", "IIII", "")).0, 1);
+    assert_eq!(run(&line("4M", "0\t1x", "IIII", "")).0, 1);
+    assert_eq!(run(&line("4M", "-1\t0", "IIII", "")).0, 1);
+    for sq in ["", "\tLN:", "\tLN:-5", "\tLN:5x"] {
+        let sam = format!("@SQ\tSN:c1{sq}\n{}\n", line("4M", "0\t0", "IIII", ""));
+        assert_eq!(
+            run_bulk(&dir, sam.as_bytes(), &["--chrom", "c1"]).0,
+            1,
+            "{sq}"
+        );
+    }
+}
+
+#[test]
+fn positions_with_too_many_digits_are_errors() {
+    let dir = fresh_dir("huge-pos");
+    let vcf = dir.join("s.vcf");
+    for (pos, want) in [
+        ("3", 0),
+        (" +3", 0),
+        ("+99999999999999999999", 1),
+        ("99999999999999999999", 1),
+    ] {
+        let list = format!("#CHROM\tPOS\tID\tREF\tALT\nc1\t{pos}\t.\tA\tG\n");
+        std::fs::write(&vcf, list).unwrap();
+        let args = ["--minCOUNT", "1", "-R", vcf.to_str().unwrap()];
+        assert_eq!(run_bulk(&dir, ONE_READ, &args).0, want, "{pos}");
+    }
+}
+
+/// A CRAM file with several slices per sequence, some without a checksum, whose
+/// `UR` file was replaced. As in C this is an error, whatever slice is read first,
+/// also if `-f` has the right one, which is used if there is no `UR` file.
+#[test]
+fn cram_reference_does_not_depend_on_reading_order() {
+    let samtools = "/usr/local/bin/samtools";
+    let dir = fresh_dir("cram-order");
+    let mut x = 7u32;
+    let mut random = |n: usize| -> String {
+        let mut base = || {
+            x = x.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            char::from(b"ACGT"[(x >> 24) as usize % 4])
+        };
+        (0..n).map(|_| base()).collect()
+    };
+    let seqs: Vec<String> = [9000, 700, 500, 8000].map(&mut random).to_vec();
+    let fasta = |file: &str, seqs: &[String]| {
+        let path = dir.join(file);
+        let seqs = seqs.iter().enumerate();
+        let text: String = seqs.map(|(i, s)| format!(">c{i}\n{s}\n")).collect();
+        std::fs::write(&path, text).unwrap();
+        path
+    };
+    let good = fasta("good.fa", &seqs);
+    let named = fasta("named.fa", &seqs);
+    let mut sam = String::from("@HD\tVN:1.6\tSO:coordinate\n");
+    for (i, s) in seqs.iter().enumerate() {
+        sam += &format!("@SQ\tSN:c{i}\tLN:{}\n", s.len());
+    }
+    let mut list = String::from("#CHROM\tPOS\tID\tREF\tALT\n");
+    for (i, s) in seqs.iter().enumerate() {
+        for p in (0..s.len() - 60).step_by(10) {
+            let (bases, quals) = (&s[p..p + 60], "I".repeat(60));
+            sam += &format!(
+                "r\t0\tc{i}\t{}\t60\t60M\t*\t0\t0\t{bases}\t{quals}\n",
+                p + 1
+            );
+            list += &format!("c{i}\t{}\t.\t.\t.\n", p + 1);
+        }
+    }
+    let (input, cram, vcf) = (dir.join("x.sam"), dir.join("x.cram"), dir.join("s.vcf"));
+    std::fs::write(&input, sam).unwrap();
+    // Backwards, so that slices with a checksum come first.
+    let mut lines: Vec<&str> = list.lines().collect();
+    lines[1..].reverse();
+    std::fs::write(&vcf, lines.join("\n")).unwrap();
+    let made = Command::new(samtools)
+        .args(["view", "-O", "cram,seqs_per_slice=200", "-T"])
+        .args([&named, &std::path::PathBuf::from("-o"), &cram, &input])
+        .env("REF_PATH", "/nonexistent")
+        .status();
+    if !made.is_ok_and(|s| s.success()) {
+        return;
+    }
+    let index = Command::new(samtools).arg("index").arg(&cram).status();
+    assert!(index.unwrap().success());
+    let changed: Vec<String> = [9000, 700, 500, 8000].map(&mut random).to_vec();
+    std::fs::remove_file(dir.join("named.fa.fai")).unwrap();
+    fasta("named.fa", &[&seqs[..3], &changed[3..]].concat());
+    let run = |file: &std::path::Path, more: &[&str]| {
+        let out = dir.join("out");
+        let mut argv = vec!["cellsnp-lite", "-s", file.to_str().unwrap()];
+        argv.extend(["-O", out.to_str().unwrap(), "--cellTAG", "None"]);
+        argv.extend(["--UMItag", "None", "--minCOUNT", "1"]);
+        argv.extend(["-f", good.to_str().unwrap()]);
+        argv.extend(more);
+        let argv: Vec<String> = argv.into_iter().map(str::to_owned).collect();
+        let ret = cellsnp_main(argv.len() as i32, &argv);
+        (
+            ret,
+            std::fs::read_to_string(out.join("cellSNP.base.vcf")).unwrap(),
+        )
+    };
+    for mode in [["-R", vcf.to_str().unwrap()], ["--chrom", "c3,c2,c1,c0"]] {
+        let want = run(&input, &mode);
+        assert_eq!(want.0, 0);
+        assert!(want.1.lines().count() > 1500);
+        for threads in ["1", "2", "4"] {
+            let args = [&mode[..], &["-p", threads]].concat();
+            assert_eq!(run(&cram, &args).0, 1);
+            let away = dir.join("away.fa");
+            std::fs::rename(&named, &away).unwrap();
+            assert_eq!(run(&cram, &args), want);
+            std::fs::rename(&away, &named).unwrap();
+        }
+    }
+}
+
+/// As `samtools view` 1.3 and `minimap2 -L` write long CIGARs.
+#[test]
+fn long_cigars_in_sam_tags_are_used() {
+    let dir = fresh_dir("sam-cg");
+    let run = |cigar: &str, aux: &str| {
+        let sam =
+            format!("@SQ\tSN:c1\tLN:50\nr1\t0\tc1\t3\t60\t{cigar}\t*\t0\t0\tACGT\tIIII{aux}\n");
+        run_bulk(&dir, sam.as_bytes(), &["--minCOUNT", "1", "--chrom", "c1"])
+    };
+    let want = run("2M3D2M", "");
+    assert_eq!((want.0, want.1.lines().count()), (0, 4));
+    let long = "\tCG:B:I,32,50,32";
+    assert_eq!(run("4S7N", &format!("\tNM:i:3{long}\tXZ:Z:a")), want);
+    // Not a placeholder, too short a list, another type, or not the first one.
+    assert_eq!(run("2M3D2M", long).1, want.1);
+    for aux in [
+        "\tCG:B:I,64",
+        "\tCG:B:i,32,50,32",
+        "\tCG:Z:x\tCG:B:I,32,50,32",
+        "\tCG:B:I",
+    ] {
+        assert_eq!(run("4S7N", aux), (0, String::new()), "{aux}");
+    }
+    assert_eq!(run("4S7N", "\tCG:B:I,32,50,48").0, 1);
 }

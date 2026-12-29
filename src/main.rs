@@ -1,3 +1,3 @@
-fn main() -> anyhow::Result<()> {
-    cellsnp_lite_rs::cli_main()
+fn main() {
+    std::process::exit(cellsnp_lite_rs::cli_main());
 }
