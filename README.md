@@ -4,8 +4,6 @@ Faithful Rust translation of `cellsnp-lite` v1.2.4 (git commit 8e8ba00c2adfe6fc7
 
 * 2026-05-09: limited validation, more testing needed. Possibly 3-4x faster than the original code but take with a grain of salt. Beware of early translation errors
 
-**Waiting for better htslib translation; not ready for use yet**
-
 ## This is an LLM-mediated faithful translation, not the original code
 
 * You can [see how we approach translations here](https://github.com/henriksson-lab/rustification)
@@ -20,7 +18,6 @@ Faithful Rust translation of `cellsnp-lite` v1.2.4 (git commit 8e8ba00c2adfe6fc7
 
 ## Limitations
 
-* No C or C++ library is linked in. Alignment files and indexes are read by this crate, using [noodles](https://github.com/zaeleus/noodles) to decompress most CRAM blocks. CRAM 2.1 is not supported. Remote files are not supported
 * See [DEVIATIONS.md](DEVIATIONS.md) for differences from the original, and [UPSTREAM_BUGS.md](UPSTREAM_BUGS.md) for bugs of the original that are not reproduced
 
 ## Performance notes
@@ -48,5 +45,5 @@ In addition, we appreciate if you cite the paper below describing the translatio
 
 * Apache 2.0 unless otherwise noted for core code
 * Translation of `thpool.{h,c}` from https://github.com/Pithikos/C-Thread-Pool, under MIT license
-* The BAM, index and pileup code follows https://github.com/samtools/htslib, under The MIT/Expat License/BSD license
+* The code in `src/aln` follows the algorithms of https://github.com/samtools/htslib, under the MIT/Expat license, and for CRAM the modified 3-clause BSD license
 * `src/aln/fqzcomp.rs` follows https://github.com/samtools/htscodecs, under the 3-clause BSD license
