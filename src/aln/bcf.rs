@@ -37,6 +37,7 @@ fn read_u32(src: &mut impl Read) -> io::Result<u32> {
 }
 
 /// The value of `key` in the `<...>` part of a header line, from after the `<`.
+/// Blanks around keys and values are ignored, as in HTSlib.
 fn field<'a>(line: &'a [u8], key: &[u8]) -> Option<&'a [u8]> {
     let mut quoted = false;
     let mut start = 0;
@@ -52,11 +53,11 @@ fn field<'a>(line: &'a [u8], key: &[u8]) -> Option<&'a [u8]> {
         if line.get(i) == Some(&b'"') {
             continue;
         }
-        if let Some(v) = line[start..i]
-            .strip_prefix(key)
-            .and_then(|v| v.strip_prefix(b"="))
-        {
-            return Some(v);
+        let mut parts = line[start..i].splitn(2, |&b| b == b'=');
+        if let (Some(k), Some(v)) = (parts.next(), parts.next()) {
+            if k.trim_ascii() == key {
+                return Some(v.trim_ascii());
+            }
         }
         if end {
             break;
@@ -181,6 +182,9 @@ impl<R: BufRead> BcfSites<R> {
             .ok()
             .and_then(|i| self.contigs.get(i)?.as_deref())
             .ok_or_else(|| bad_data("a contig number is not in the BCF header"))?;
+        if int(4) < -1 {
+            return Err(bad_data("negative position in BCF record"));
+        }
         Ok(Some(Site {
             chrom,
             pos: i64::from(int(4)),

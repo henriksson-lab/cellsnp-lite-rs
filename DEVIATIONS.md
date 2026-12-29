@@ -46,11 +46,13 @@ lists the other differences.
 * If a FASTA file has no `.fai` and none can be written, the index is only kept in
   memory.
 * A BAM index with more reference sequences than the BAM file is an error.
+* A `.crai` that lacks the end of the file, or a `.bai` whose offsets are not sorted, is an
+  error. C reads what the index lists. Other damage to an index may go unnoticed, as in C.
 * Malformed files give an error message and exit code 1. This includes BAM and CRAM files
   that are truncated according to their index, for which C sometimes gives
   partial results, and for `-T` and `--chrom` reads ending more than 1 Mb beyond
   their reference.
-* A VCF list may also lack the `#CHROM` line if it has other header lines, and sample
+* A VCF list may also lack the `#CHROM` line if it has a `##fileformat=VCF` line, and sample
   columns are not counted. A position of more than 18 digits is an error.
 * A `#CHROM` line is enough as header of a SNP list. BCF lists are read without looking at
   INFO, FORMAT and most of the header.

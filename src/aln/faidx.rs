@@ -55,7 +55,9 @@ impl Faidx {
         let src = if gz {
             let mut r = BgzfReader::new(File::open(path)?, 4);
             let blocks = match File::open(with_suffix(path, ".gzi")) {
-                Ok(f) => parse_gzi(BufReader::new(f))?,
+                Ok(f) => parse_gzi(BufReader::new(f)).map_err(|e| {
+                    io::Error::new(e.kind(), format!("cannot read the .gzi index: {e}"))
+                })?,
                 Err(_) => r.scan_blocks()?,
             };
             Src::Bgzf(Box::new(r), blocks)
@@ -75,7 +77,7 @@ impl Faidx {
         self.entries.get(name).map(|e| e.len)
     }
 
-    /// Prints a warning, once for each sequence.
+    /// Prints a warning, once for each sequence and thread.
     pub(crate) fn warn_missing(&mut self, name: &[u8]) {
         if !self.missing.contains(name) {
             self.missing.insert(name.to_vec());
@@ -243,6 +245,16 @@ impl Faidx {
     }
 
     fn read(&mut self, buf: &mut [u8]) -> io::Result<()> {
+        self.read_raw(buf).map_err(|e| match e.kind() {
+            // `check_line` needs the kind.
+            kind @ io::ErrorKind::UnexpectedEof => {
+                io::Error::new(kind, "the FASTA file ends before a position in its index")
+            }
+            _ => e,
+        })
+    }
+
+    fn read_raw(&mut self, buf: &mut [u8]) -> io::Result<()> {
         match &mut self.src {
             Src::Plain(r, at) => {
                 let got = r.read_exact(buf);

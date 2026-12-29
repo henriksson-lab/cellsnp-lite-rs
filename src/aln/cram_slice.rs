@@ -15,10 +15,10 @@ use md5::{Digest, Md5};
 use noodles::cram::io::reader::Container;
 
 use super::bad_data;
-use super::fqzcomp;
 use super::record::{BamRec, RecBuilder};
 use super::refseq::RefWindow;
 use super::sam::nt16;
+use super::{fqzcomp, rans4x8};
 
 /// Largest block that is accepted.
 const MAX_BLOCK: usize = 1 << 30;
@@ -56,8 +56,9 @@ const CPAD: u32 = 6;
 pub(crate) struct Cur<'a>(pub(crate) &'a [u8]);
 
 /// A block as it is stored.
-/// The number of a compression method that is decoded here, not by noodles.
+/// Numbers of compression methods that are decoded here, not by noodles.
 const FQZCOMP: u8 = 7;
+const RANS_4X8: u8 = 4;
 
 struct Block<'a> {
     method: u8,
@@ -820,9 +821,13 @@ impl<'a> Slice<'a> {
         let mut blocks = Vec::new();
         for i in 0..self.n_blocks {
             let all = c.0;
-            let b = c.block()?;
+            let mut b = c.block()?;
             if !b.crc_ok {
                 return Err(bad_data("CRAM block has a wrong checksum"));
+            }
+            if b.method == FQZCOMP && b.size > 0 {
+                // noodles writes a wrong size to the block; HTSlib ignores it.
+                b.size = Cur(b.data).uint7()?;
             }
             let data = if i > 0 && b.content_type == 4 && skip.contains(&b.id) {
                 Some(Cow::Borrowed(&[][..]))
@@ -840,6 +845,7 @@ impl<'a> Slice<'a> {
                         0 if b.data.len() == b.size => Some(Cow::Borrowed(b.data)),
                         0 => return Err(bad_data("CRAM block has the wrong size")),
                         1 => Some(Cow::Owned(gunzip(&b)?)),
+                        RANS_4X8 => Some(Cow::Owned(rans4x8::decode(b.data, b.size)?)),
                         FQZCOMP => Some(Cow::Owned(fqzcomp::decode(b.data, b.size)?)),
                         _ => None,
                     }
@@ -909,7 +915,7 @@ fn check_size(b: &Block) -> io::Result<()> {
     let mut c = Cur(b.data);
     let size = match b.method {
         _ if b.size == 0 => 0,
-        4 => {
+        RANS_4X8 => {
             c.take(5)?;
             le32(c.take(4)?)
         }
@@ -1307,7 +1313,9 @@ impl Decoder<'_> {
             let step = size(need(&s.feature_pos)?.int(&mut self.src)?)?;
             // 1-based position in the read; `len + 1` is after its end.
             at = at.saturating_add(step);
-            if at == 0 || at > len.saturating_add(1) {
+            // htsjdk stores reads without sequence with a length of 0, but with
+            // features. Then only what these add counts.
+            if at == 0 || (at > len.saturating_add(1) && !(no_seq && at - 1 <= self.seq.len())) {
                 return Err(too_long());
             }
             let missing = (at - 1).saturating_sub(self.seq.len());
@@ -1362,21 +1370,30 @@ impl Decoder<'_> {
                 b'B' => {
                     self.seq.push(need(&s.base)?.byte(src)?);
                     let q = need(&s.qual)?.byte(src)?;
-                    *self.qual.get_mut(at - 1).ok_or_else(too_long)? = q;
+                    match self.qual.get_mut(at - 1) {
+                        Some(x) => *x = q,
+                        None if no_seq => {}
+                        None => return Err(too_long()),
+                    }
                     ref_pos += 1;
                     self.push_op(CMATCH, 1);
                 }
                 b'Q' => {
                     let q = need(&s.qual)?.byte(src)?;
-                    *self.qual.get_mut(at - 1).ok_or_else(too_long)? = q;
+                    match self.qual.get_mut(at - 1) {
+                        Some(x) => *x = q,
+                        None if no_seq => {}
+                        None => return Err(too_long()),
+                    }
                 }
                 b'q' => {
                     self.scratch.clear();
                     need(&s.scores)?.array(src, budget, &mut self.scratch)?;
-                    self.qual
-                        .get_mut(at - 1..at - 1 + self.scratch.len())
-                        .ok_or_else(too_long)?
-                        .copy_from_slice(&self.scratch);
+                    match self.qual.get_mut(at - 1..at - 1 + self.scratch.len()) {
+                        Some(x) => x.copy_from_slice(&self.scratch),
+                        None if no_seq => {}
+                        None => return Err(too_long()),
+                    }
                 }
                 b'D' | b'N' | b'P' | b'H' => {
                     let (op, series) = match code {
@@ -1393,11 +1410,11 @@ impl Decoder<'_> {
                 }
                 _ => return Err(bad_data("unknown read feature in CRAM")),
             }
-            if self.seq.len() > len {
+            if self.seq.len() > len && !no_seq {
                 return Err(too_long());
             }
         }
-        let rest = len - self.seq.len();
+        let rest = len.saturating_sub(self.seq.len());
         self.check_end(tid, ref_pos, rest, no_seq)?;
         self.matching(tid, &mut ref_pos, rest, no_seq)
     }

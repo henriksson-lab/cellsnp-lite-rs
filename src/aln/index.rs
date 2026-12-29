@@ -121,7 +121,12 @@ impl Index {
                 let mut last = 0;
                 for _ in 0..src.count()? {
                     // Windows without reads hold 0; they inherit the previous one.
-                    last = last.max(src.u64()?);
+                    // In a sorted file the offsets never decrease.
+                    let offset = src.u64()?;
+                    if offset != 0 && offset < last {
+                        return Err(bad_data("corrupt index: its offsets are not sorted"));
+                    }
+                    last = last.max(offset);
                     r.linear.push(last);
                 }
             }
@@ -206,5 +211,23 @@ impl Index {
             let first = (parent << 3) + 1;
             bin = if bin > first { bin - 1 } else { parent };
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn damaged_linear_index_is_an_error() {
+        let parse = |linear: [u64; 5]| {
+            let mut bai = b"BAI\x01".to_vec();
+            bai.extend([1i32, 0, 5].map(i32::to_le_bytes).concat());
+            bai.extend(linear.map(u64::to_le_bytes).concat());
+            Index::parse(&mut &bai[..], 1)
+        };
+        let index = parse([0x10, 0x10, 0x30, 0, 0x50]).unwrap();
+        assert_eq!(index.refs[0].linear, [0x10, 0x10, 0x30, 0x30, 0x50]);
+        assert!(parse([0x10, 1 << 60, 0x30, 0, 0x50]).is_err());
     }
 }

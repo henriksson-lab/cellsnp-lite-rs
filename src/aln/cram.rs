@@ -12,6 +12,7 @@ use super::reader::{header_field, with_suffix, Header};
 use super::record::BamRec;
 use super::refseq::{RefFiles, RefInfo, RefWindow};
 use super::sam::{open_text, read_line};
+use crate::path_from_bytes;
 
 /// Decoded slices kept for neighbouring queries.
 const CACHED_SLICES: usize = 2;
@@ -224,6 +225,34 @@ fn parse_md5(hex: &[u8]) -> Option<[u8; 16]> {
     u128::from_str_radix(hex, 16).ok().map(u128::to_be_bytes)
 }
 
+/// `samtools index` may leave a part of an index behind when it fails, so look
+/// at the container that follows the last one of the index.
+fn check_complete(
+    index: &CramIndex,
+    file: &mut BufReader<File>,
+    data_start: u64,
+    file_len: u64,
+) -> io::Result<()> {
+    let slices = index.values().flat_map(|r| &r.slices);
+    let next = match slices.map(|e| e.offset).max() {
+        // If it is damaged, this is reported when it is read.
+        Some(last) => match ContainerHeader::read(file, last, file_len) {
+            Ok(c) => c.next(),
+            Err(_) => return Ok(()),
+        },
+        None => data_start,
+    };
+    if next >= file_len {
+        return Ok(());
+    }
+    match ContainerHeader::read(file, next, file_len) {
+        Ok(c) if c.tid >= 0 || c.tid == MULTI_REF => Err(bad_data(
+            "the CRAM index lists only a part of the file; please make a new one",
+        )),
+        _ => Ok(()),
+    }
+}
+
 /// What the readers of a file share.
 pub(crate) struct CramMeta {
     path: PathBuf,
@@ -275,9 +304,8 @@ impl CramMeta {
             if line.starts_with(b"@SQ\t") {
                 out.add_sq_line(line)?;
                 let local = header_field(line, b"UR:").and_then(|v| {
-                    let v = String::from_utf8_lossy(v);
-                    let v = v.strip_prefix("file:").unwrap_or(&v);
-                    let v = PathBuf::from(v.strip_prefix("//").unwrap_or(v));
+                    // As in HTSlib, `file://` is not special.
+                    let v = path_from_bytes(v.strip_prefix(b"file:").unwrap_or(v));
                     Some(v).filter(|p| p.is_file())
                 });
                 if let (Some(name), Some(&len)) = (out.names.last(), out.lens.last()) {
@@ -296,6 +324,9 @@ impl CramMeta {
         }
         for line in lines().filter(|l| l.starts_with(b"@SQ\t")) {
             out.add_alt_names(line);
+        }
+        if let Some(index) = &index {
+            check_complete(index, &mut file, first.next(), file_len)?;
         }
         let mut tail = Vec::new();
         file.seek(SeekFrom::Start(

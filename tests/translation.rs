@@ -11965,7 +11965,7 @@ fn snp_lists_with_malformed_records_are_an_error() {
 fn bcf_lists_need_only_contigs_and_alleles() {
     let dir = fresh_dir("bcf");
     let path = dir.join("s.bcf");
-    let header = b"##fileformat=VCFv4.3\n##INFO=<ID=X>\n##contig=<ID=a,IDX=2>\n##contig=<note=\"x,ID=z\",ID=b,IDX=1>\n\0";
+    let header = b"##fileformat=VCFv4.3\n##INFO=<ID=X>\n##contig=<length=9, ID = a, IDX=2 >\n##contig=<note=\"x,ID=z\",ID=b,IDX=1>\n\0";
     let mut data = b"BCF\x02\x02".to_vec();
     data.extend((header.len() as u32).to_le_bytes());
     data.extend(header);
@@ -12392,7 +12392,8 @@ fn cram_uses_the_reference_that_its_header_names() {
     for opt in ["multi_seq_per_slice=1", "multi_seq_per_slice=0"] {
         let made = Command::new(samtools)
             .args(["view", "-C", "--output-fmt-option", opt, "-T"])
-            .args([&fa2, &std::path::PathBuf::from("-o"), &cram, &input])
+            .arg(format!("/{}", fa2.display())) // `//tmp/...` is a valid path.
+            .args([&std::path::PathBuf::from("-o"), &cram, &input])
             .env("REF_PATH", "/nonexistent")
             .status();
         if !made.is_ok_and(|s| s.success()) {

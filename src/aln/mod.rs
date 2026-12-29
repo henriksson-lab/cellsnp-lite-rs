@@ -14,6 +14,7 @@ pub(crate) mod faidx;
 mod fqzcomp;
 pub(crate) mod index;
 pub(crate) mod plp;
+mod rans4x8;
 pub(crate) mod reader;
 pub(crate) mod record;
 mod refseq;
