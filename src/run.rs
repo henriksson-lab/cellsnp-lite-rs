@@ -122,14 +122,11 @@ fn run_body(
                 if jf_open(f, None) <= 0 {
                     let name = f.fn_.clone().unwrap_or_default();
                     eprintln!(
-                        "[E::csp_core] failed to open the {what} file '{}'.",
-                        name.display()
+                        "[E::csp_core] failed to open the {what} file '{}'{}",
+                        name.display(),
+                        jfile::open_error(f)
                     );
-                    return Err(if f.emfile {
-                        Failure::TooManyFiles
-                    } else {
-                        Failure::Other
-                    });
+                    return Err(f.error.as_ref().map_or(Failure::Other, Failure::io));
                 }
             }
             None if !optional => return Err(Failure::Other),
@@ -191,7 +188,7 @@ pub(crate) fn write_snp(
     let out = &mut vcf.buf;
     out.extend_from_slice(chrom);
     out.push(b'\t');
-    mplp::put_uint(out, (pos + 1) as usize);
+    mplp::put_uint(out, pos.saturating_add(1) as usize);
     out.extend_from_slice(b"\t.\t");
     out.push(seq_nt16_int2char(mplp.ref_idx.into()) as u8);
     out.push(b'\t');
@@ -295,6 +292,55 @@ pub(crate) fn csp_run(gs: &mut global_settings, stage: Stage) -> i32 {
     }
 }
 
+/// The numbers of SNPs or chromosomes of the jobs.
+///
+/// SNPs are split evenly. The sizes of chromosomes vary, so each is one job, but
+/// short ones that follow each other share a job: a CRAM slice can have reads of
+/// hundreds of them, and every job has to decode it.
+fn job_sizes(
+    gs: &global_settings,
+    stage: Stage,
+    nitem: usize,
+    header: Option<&aln::reader::Header>,
+) -> Vec<usize> {
+    let nthread = gs.nthread.max(1) as usize;
+    if stage == Stage::Fetch {
+        let n = nitem.min(nthread).max(1);
+        return (0..n)
+            .map(|i| nitem / n + usize::from(i < nitem % n))
+            .collect();
+    }
+    if nthread == 1 || nitem == 0 {
+        return vec![nitem];
+    }
+    let len = |chrom: &String| {
+        let header = header?;
+        let tid = header.tid_or_alias(&mirror_bytes(chrom))?;
+        header.lens.get(usize::try_from(tid).ok()?).copied()
+    };
+    let lens: Vec<i64> = gs.chroms[..nitem]
+        .iter()
+        .map(|c| len(c).unwrap_or(0).max(0))
+        .collect();
+    let total = lens.iter().fold(0i64, |a, &b| a.saturating_add(b));
+    let limit = total / (8 * nthread as i64);
+    // Most reads may be on short ones, such as spike-ins.
+    let most = nitem.div_ceil(8 * nthread);
+    let mut sizes: Vec<usize> = Vec::new();
+    let mut sum = 0i64;
+    for len in lens {
+        sum = sum.saturating_add(len);
+        match sizes.last_mut() {
+            Some(n) if sum <= limit && *n < most => *n += 1,
+            _ => {
+                sizes.push(1);
+                sum = len;
+            }
+        }
+    }
+    sizes
+}
+
 fn try_run(gs: &mut global_settings, stage: Stage, out: &mut Outputs) -> Result<(), ()> {
     let fail = |msg: &str| eprintln!("[E::csp_run] {msg}");
     let nsample = if use_barcodes(gs) {
@@ -334,8 +380,13 @@ fn try_run(gs: &mut global_settings, stage: Stage, out: &mut Outputs) -> Result<
             }
         })?;
         if !meta.is_indexed() {
+            let why = if meta.is_sam() {
+                "SAM files are read without an index; convert to BAM to make this faster"
+            } else {
+                "no index found"
+            };
             eprintln!(
-                "[W::csp_run] no index found for '{}': the whole file is read for every query.",
+                "[W::csp_run] {why}: all of '{}' is read for every query.",
                 path.display()
             );
         }
@@ -343,7 +394,8 @@ fn try_run(gs: &mut global_settings, stage: Stage, out: &mut Outputs) -> Result<
             for chrom in &gs.chroms[..nitem] {
                 if meta.header.tid_or_alias(&mirror_bytes(chrom)).is_none() {
                     return Err(fail(&format!(
-                        "could not parse name for chrom {chrom} in '{}'.",
+                        "could not parse name for chrom {} in '{}'.",
+                        crate::shown(chrom),
                         path.display()
                     )));
                 }
@@ -352,13 +404,8 @@ fn try_run(gs: &mut global_settings, stage: Stage, out: &mut Outputs) -> Result<
         inputs.push(meta);
     }
 
-    // SNPs are split evenly; chromosomes are one job each, as their sizes vary.
-    let mtd = match stage {
-        Stage::Fetch => nitem.min(gs.nthread.max(1) as usize),
-        Stage::Pileup if gs.nthread > 1 => nitem,
-        Stage::Pileup => 1,
-    }
-    .max(1);
+    let sizes = job_sizes(gs, stage, nitem, inputs.first().map(|m| &m.header));
+    let mtd = sizes.len();
     let mut tmp = TmpFiles(Vec::new());
     let mut tmp_file = |f: &Option<jfile_t>, i: usize| {
         let t = create_tmp_fs(f.as_ref()?, i as i32, CSP_TMP_ZIP, &mut KString::default());
@@ -367,8 +414,7 @@ fn try_run(gs: &mut global_settings, stage: Stage, out: &mut Outputs) -> Result<
     };
     let mut tds = Vec::with_capacity(mtd);
     let mut next = 0;
-    for i in 0..mtd {
-        let m = nitem / mtd + usize::from(i < nitem % mtd);
+    for (i, &m) in sizes.iter().enumerate() {
         let mut d = thdata_init();
         (d.i, d.n, d.m) = (i as i32, next, m);
         next += m;
@@ -539,4 +585,43 @@ fn run_jobs(
     gs.tp = pool;
     let mut done = done.lock().unwrap_or_else(|e| e.into_inner());
     Ok(std::mem::take(&mut *done))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn jobs_cover_all_items_in_order() {
+        let mut gs = global_settings::default();
+        let mut header = aln::reader::Header::default();
+        let lens = [1000i64, 5, 5, 5, 900, 5, 5, 0, 800];
+        for (i, len) in lens.iter().enumerate() {
+            header.names.push(format!("c{i}").into_bytes());
+            header.lens.push(*len);
+            gs.chroms.push(format!("c{i}"));
+        }
+        for (nthread, stage, want) in [
+            (1, Stage::Pileup, vec![9]),
+            (4, Stage::Fetch, vec![3, 2, 2, 2]),
+            (1, Stage::Fetch, vec![9]),
+        ] {
+            gs.nthread = nthread;
+            assert_eq!(job_sizes(&gs, stage, 9, Some(&header)), want);
+        }
+        gs.nthread = 4;
+        for header in [Some(&header), None] {
+            let sizes = job_sizes(&gs, Stage::Pileup, 9, header);
+            assert_eq!(sizes.iter().sum::<usize>(), 9);
+            assert!(!sizes.contains(&0));
+        }
+        for i in 9..329 {
+            header.names.push(format!("c{i}").into_bytes());
+            header.lens.push(1);
+            gs.chroms.push(format!("c{i}"));
+        }
+        let sizes = job_sizes(&gs, Stage::Pileup, 329, Some(&header));
+        assert_eq!(sizes.iter().sum::<usize>(), 329);
+        assert!(sizes.iter().all(|&n| n <= 11) && sizes.len() < 45);
+    }
 }

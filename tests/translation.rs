@@ -224,7 +224,7 @@ fn c_string_helpers_match_strlen_strcmp_and_strncmp() {
 
 #[test]
 fn jfile_zip_macro_wrappers_follow_bgzf_aliases() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-jfile-zmacros-{}",
         std::process::id()
     ));
@@ -1141,7 +1141,7 @@ fn csp_get_mtx_value_func_dispatches_valid_tags_like_c() {
 
 #[test]
 fn csp_mplp_to_mtx_writes_tmp_and_final_shapes_like_c() {
-    let dir = std::env::temp_dir().join(format!("cellsnp-lite-rs-to-mtx-{}", std::process::id()));
+    let dir = temp_dir().join(format!("cellsnp-lite-rs-to-mtx-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut mplp = csp_mplp_init();
     let samples = vec!["s0".to_string(), "s1".to_string()];
@@ -1331,7 +1331,7 @@ fn format_fn_preserves_raw_byte_mirror_before_nul_like_c_sprintf() {
 
 #[test]
 fn merge_files_returns_number_of_inputs_merged_like_c() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-merge-files-{}",
         std::process::id()
     ));
@@ -1358,7 +1358,7 @@ fn merge_files_returns_number_of_inputs_merged_like_c() {
 
 #[test]
 fn merge_files_uses_c_string_paths_before_nul_like_fopen() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-merge-files-nul-{}",
         std::process::id()
     ));
@@ -1376,7 +1376,7 @@ fn merge_files_uses_c_string_paths_before_nul_like_fopen() {
 #[test]
 #[cfg(unix)]
 fn merge_files_preserves_raw_non_utf8_paths_like_c_fopen() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-merge-files-raw-paths-{}",
         std::process::id()
     ));
@@ -1397,7 +1397,7 @@ fn merge_files_preserves_raw_non_utf8_paths_like_c_fopen() {
 
 #[test]
 fn remove_file_and_remove_files_return_removed_count_like_c() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-remove-files-{}",
         std::process::id()
     ));
@@ -1422,7 +1422,7 @@ fn remove_file_and_remove_files_return_removed_count_like_c() {
 
 #[test]
 fn remove_file_and_jf_remove_use_c_string_path_before_nul() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-remove-files-nul-{}",
         std::process::id()
     ));
@@ -1449,7 +1449,7 @@ fn remove_file_and_jf_remove_use_c_string_path_before_nul() {
 #[test]
 #[cfg(unix)]
 fn remove_file_and_jf_remove_preserve_raw_non_utf8_paths_like_c_unlink() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-remove-files-raw-paths-{}",
         std::process::id()
     ));
@@ -1478,8 +1478,7 @@ fn remove_file_and_jf_remove_preserve_raw_non_utf8_paths_like_c_unlink() {
 
 #[test]
 fn jf_remove_all_and_tmp_file_helpers_return_removed_count_like_c() {
-    let dir =
-        std::env::temp_dir().join(format!("cellsnp-lite-rs-tmp-files-{}", std::process::id()));
+    let dir = temp_dir().join(format!("cellsnp-lite-rs-tmp-files-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let base = dir.join("out.mtx");
     let fs = jfile_t {
@@ -1525,7 +1524,7 @@ fn jf_remove_all_and_tmp_file_helpers_return_removed_count_like_c() {
 
 #[test]
 fn output_headers_returns_c_error_codes_and_closes_file() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-output-headers-{}",
         std::process::id()
     ));
@@ -1560,7 +1559,7 @@ fn output_headers_returns_c_error_codes_and_closes_file() {
 
 #[test]
 fn jf_open_returns_zero_when_already_open_like_c() {
-    let dir = std::env::temp_dir().join(format!("cellsnp-lite-rs-jf-open-{}", std::process::id()));
+    let dir = temp_dir().join(format!("cellsnp-lite-rs-jf-open-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("open.txt");
     let mut f = jfile_t {
@@ -1579,7 +1578,7 @@ fn jf_open_returns_zero_when_already_open_like_c() {
 
 #[test]
 fn jf_open_honors_explicit_mode_over_default_like_c() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-jf-open-mode-{}",
         std::process::id()
     ));
@@ -1600,7 +1599,7 @@ fn jf_open_honors_explicit_mode_over_default_like_c() {
 
 #[test]
 fn jf_open_plus_modes_allow_c_style_update_access() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-jf-open-plus-{}",
         std::process::id()
     ));
@@ -1631,7 +1630,7 @@ fn jf_open_plus_modes_allow_c_style_update_access() {
 
 #[test]
 fn jf_open_x_write_mode_fails_when_file_exists_like_fopen() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-jf-open-exclusive-{}",
         std::process::id()
     ));
@@ -1651,7 +1650,7 @@ fn jf_open_x_write_mode_fails_when_file_exists_like_fopen() {
 
 #[test]
 fn jf_open_x_append_mode_fails_when_file_exists_like_fopen() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-jf-open-append-exclusive-{}",
         std::process::id()
     ));
@@ -1682,7 +1681,7 @@ fn jf_open_x_append_mode_fails_when_file_exists_like_fopen() {
 
 #[test]
 fn jf_open_uses_c_string_path_before_nul_like_fopen() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-jf-open-nul-{}",
         std::process::id()
     ));
@@ -1705,7 +1704,7 @@ fn jf_open_uses_c_string_path_before_nul_like_fopen() {
 
 #[test]
 fn jf_open_uses_c_string_mode_before_nul_like_fopen() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-jf-open-mode-nul-{}",
         std::process::id()
     ));
@@ -1733,7 +1732,7 @@ fn jf_open_uses_c_string_mode_before_nul_like_fopen() {
 
 #[test]
 fn jf_open_rejects_empty_or_flag_only_modes_like_fopen() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-jf-open-invalid-mode-{}",
         std::process::id()
     ));
@@ -1802,7 +1801,7 @@ fn csp_mplp_set_sg_matches_duplicate_and_repeat_call_behavior() {
 
 #[test]
 fn csp_mplp_prepare_rejects_missing_refseq_like_fai_load() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-missing-refseq-{}",
         std::process::id()
     ));
@@ -1841,7 +1840,7 @@ fn csp_mplp_prepare_reinitializes_sample_group_map_like_c_assignment() {
 
 #[test]
 fn csp_mplp_get_ref_returns_null_shape_for_missing_chrom_or_position_like_c() {
-    let dir = std::env::temp_dir().join(format!("cellsnp-lite-rs-ref-miss-{}", std::process::id()));
+    let dir = temp_dir().join(format!("cellsnp-lite-rs-ref-miss-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let fasta = dir.join("ref.fa");
     std::fs::write(&fasta, ">chr1\nACGT\n").unwrap();
@@ -1997,8 +1996,7 @@ fn cli_help_and_version_follow_getopt_parse_order() {
 
 #[test]
 fn merge_mtx_prefixes_site_index_and_counts_records_like_c() {
-    let dir =
-        std::env::temp_dir().join(format!("cellsnp-lite-rs-merge-mtx-{}", std::process::id()));
+    let dir = temp_dir().join(format!("cellsnp-lite-rs-merge-mtx-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let out_path = dir.join("out.mtx");
     let in0_path = dir.join("part0.mtx");
@@ -2050,7 +2048,7 @@ fn merge_mtx_prefixes_site_index_and_counts_records_like_c() {
 
 #[test]
 fn merge_mtx_numbers_sites_and_accepts_missing_final_separator() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-merge-mtx-nul-{}",
         std::process::id()
     ));
@@ -2086,7 +2084,7 @@ fn merge_mtx_numbers_sites_and_accepts_missing_final_separator() {
 #[test]
 #[cfg(unix)]
 fn merge_mtx_preserves_non_utf8_record_bytes_like_printf_percent_s() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-merge-mtx-raw-byte-{}",
         std::process::id()
     ));
@@ -2121,7 +2119,7 @@ fn merge_mtx_preserves_non_utf8_record_bytes_like_printf_percent_s() {
 
 #[test]
 fn merge_mtx_rejects_declared_input_count_past_slice_instead_of_truncating() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-merge-mtx-count-{}",
         std::process::id()
     ));
@@ -2154,8 +2152,7 @@ fn merge_mtx_rejects_declared_input_count_past_slice_instead_of_truncating() {
 
 #[test]
 fn merge_vcf_copies_input_bytes_in_order() {
-    let dir =
-        std::env::temp_dir().join(format!("cellsnp-lite-rs-merge-vcf-{}", std::process::id()));
+    let dir = temp_dir().join(format!("cellsnp-lite-rs-merge-vcf-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let out_path = dir.join("out.vcf");
     let in0_path = dir.join("part0.vcf");
@@ -2189,7 +2186,7 @@ fn merge_vcf_copies_input_bytes_in_order() {
 
 #[test]
 fn merge_vcf_rejects_declared_input_count_past_slice_instead_of_truncating() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-merge-vcf-count-{}",
         std::process::id()
     ));
@@ -2216,7 +2213,7 @@ fn merge_vcf_rejects_declared_input_count_past_slice_instead_of_truncating() {
 
 #[test]
 fn merge_vcf_preserves_binary_bytes_like_jf_write() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-merge-vcf-binary-{}",
         std::process::id()
     ));
@@ -2252,7 +2249,7 @@ fn merge_vcf_preserves_binary_bytes_like_jf_write() {
 
 #[test]
 fn merge_vcf_closes_current_input_on_write_failure_like_c_fail_path() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-merge-vcf-write-fail-{}",
         std::process::id()
     ));
@@ -2284,7 +2281,7 @@ fn merge_vcf_closes_current_input_on_write_failure_like_c_fail_path() {
 
 #[test]
 fn merge_vcf_reads_and_writes_bgzf_like_jfile_zread() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-merge-vcf-gz-{}",
         std::process::id()
     ));
@@ -2338,7 +2335,7 @@ fn merge_vcf_reads_and_writes_bgzf_like_jfile_zread() {
 
 #[test]
 fn merge_mtx_reads_bgzf_lines_like_jfile_zgetln() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-merge-mtx-gz-{}",
         std::process::id()
     ));
@@ -2386,7 +2383,7 @@ fn merge_mtx_reads_bgzf_lines_like_jfile_zgetln() {
 
 #[test]
 fn jfile_bgzf_multiple_flushes_read_back_all_bytes() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-jfile-multiflush-{}",
         std::process::id()
     ));
@@ -2466,7 +2463,7 @@ fn create_tmp_fs_preserves_raw_non_utf8_base_path_like_c_sprintf() {
 #[test]
 #[cfg(unix)]
 fn jf_open_preserves_raw_non_utf8_path_like_c_fopen() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-jf-open-raw-path-{}",
         std::process::id()
     ));
@@ -2519,7 +2516,7 @@ fn jf_bgzf_gets_appends_to_existing_kstring_like_bgzf_getline() {
 
 #[test]
 fn jf_getln_plain_appends_to_existing_kstring_like_kgetline() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-jfile-getln-append-{}",
         std::process::id()
     ));
@@ -2546,7 +2543,7 @@ fn jf_getln_plain_appends_to_existing_kstring_like_kgetline() {
 
 #[test]
 fn jf_getln_bgzf_appends_to_existing_kstring_like_bgzf_getline() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-jfile-bgzf-getln-append-{}",
         std::process::id()
     ));
@@ -2584,7 +2581,7 @@ fn jf_getln_bgzf_appends_to_existing_kstring_like_bgzf_getline() {
 #[test]
 #[cfg(unix)]
 fn jf_write_preserves_non_utf8_bytes_like_kputsn() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-jfile-binary-{}",
         std::process::id()
     ));
@@ -2615,7 +2612,7 @@ fn jf_write_preserves_raw_bytes_in_kstring_mirror_like_kputsn() {
 
 #[test]
 fn jf_write_buffers_before_open_like_kputsn() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-jfile-preopen-{}",
         std::process::id()
     ));
@@ -2636,7 +2633,7 @@ fn jf_write_buffers_before_open_like_kputsn() {
 
 #[test]
 fn jf_flush_writes_kstring_buffer_as_source_of_truth_like_c() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-jfile-direct-buffer-{}",
         std::process::id()
     ));
@@ -2658,7 +2655,7 @@ fn jf_flush_writes_kstring_buffer_as_source_of_truth_like_c() {
 
 #[test]
 fn jf_close_flushes_kstring_buffer_even_without_write_mirror_like_c() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-jfile-close-direct-buffer-{}",
         std::process::id()
     ));
@@ -2677,7 +2674,7 @@ fn jf_close_flushes_kstring_buffer_even_without_write_mirror_like_c() {
 
 #[test]
 fn jf_putc_auto_flushes_based_on_kstring_buffer_length_like_c() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-jfile-direct-threshold-{}",
         std::process::id()
     ));
@@ -2699,7 +2696,7 @@ fn jf_putc_auto_flushes_based_on_kstring_buffer_length_like_c() {
 
 #[test]
 fn jf_putc_counts_raw_mirrored_bytes_not_utf8_width_for_flush_like_c() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-jfile-raw-threshold-{}",
         std::process::id()
     ));
@@ -2722,7 +2719,7 @@ fn jf_putc_counts_raw_mirrored_bytes_not_utf8_width_for_flush_like_c() {
 
 #[test]
 fn jf_write_flushes_mixed_buffer_as_raw_bytes() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-jfile-mixed-flush-{}",
         std::process::id()
     ));
@@ -2743,7 +2740,7 @@ fn jf_write_flushes_mixed_buffer_as_raw_bytes() {
 
 #[test]
 fn jf_putc_preserves_single_non_ascii_byte_like_kputc() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-jfile-putc-byte-{}",
         std::process::id()
     ));
@@ -2764,7 +2761,7 @@ fn jf_putc_preserves_single_non_ascii_byte_like_kputc() {
 
 #[test]
 fn jf_putc_truncates_int_to_single_byte_like_kputc() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-jfile-putc-trunc-{}",
         std::process::id()
     ));
@@ -2784,7 +2781,7 @@ fn jf_putc_truncates_int_to_single_byte_like_kputc() {
 
 #[test]
 fn jf_puts_stops_at_nul_like_kputs() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-jfile-puts-nul-{}",
         std::process::id()
     ));
@@ -2803,7 +2800,7 @@ fn jf_puts_stops_at_nul_like_kputs() {
 
 #[test]
 fn jf_puts_preserves_raw_byte_mirror_like_kputs() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-jfile-puts-raw-{}",
         std::process::id()
     ));
@@ -2826,7 +2823,7 @@ fn jf_puts_preserves_raw_byte_mirror_like_kputs() {
 
 #[test]
 fn jf_printf_stops_format_at_nul_like_kvsprintf() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-jfile-printf-nul-{}",
         std::process::id()
     ));
@@ -2845,7 +2842,7 @@ fn jf_printf_stops_format_at_nul_like_kvsprintf() {
 
 #[test]
 fn jf_printf_preserves_raw_byte_mirror_like_kvsprintf() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-jfile-printf-raw-{}",
         std::process::id()
     ));
@@ -2865,7 +2862,7 @@ fn jf_printf_preserves_raw_byte_mirror_like_kvsprintf() {
 
 #[test]
 fn rewrite_mtx_writes_dimensions_after_comments_like_c() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-rewrite-mtx-comments-{}",
         std::process::id()
     ));
@@ -2890,7 +2887,7 @@ fn rewrite_mtx_writes_dimensions_after_comments_like_c() {
 
 #[test]
 fn rewrite_mtx_preserves_raw_comment_and_first_record_bytes_like_c() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-rewrite-mtx-raw-byte-{}",
         std::process::id()
     ));
@@ -2911,7 +2908,7 @@ fn rewrite_mtx_preserves_raw_comment_and_first_record_bytes_like_c() {
 
 #[test]
 fn rewrite_mtx_uses_c_string_output_path_for_final_rename() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-rewrite-mtx-nul-path-{}",
         std::process::id()
     ));
@@ -2939,7 +2936,7 @@ fn rewrite_mtx_uses_c_string_output_path_for_final_rename() {
 
 #[test]
 fn rewrite_mtx_rejects_empty_input_when_records_expected_like_c() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-rewrite-mtx-empty-{}",
         std::process::id()
     ));
@@ -2968,7 +2965,7 @@ fn rewrite_mtx_rejects_empty_input_when_records_expected_like_c() {
 
 #[test]
 fn rewrite_mtx_with_zero_records_drops_all_records() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-rewrite-mtx-zero-{}",
         std::process::id()
     ));
@@ -2993,6 +2990,11 @@ fn rewrite_mtx_with_zero_records_drops_all_records() {
 
 #[test]
 fn reads_bundled_bgzf_vcf_snplist() {
+    // Only in the original, which is not a part of this repository.
+    if !std::path::Path::new("cellsnp-lite/data").is_dir() {
+        skipped("the original program");
+        return;
+    }
     let mut pl = Vec::new();
     let mut ret = -1;
     let n = get_snplist_from_vcf(
@@ -3009,6 +3011,11 @@ fn reads_bundled_bgzf_vcf_snplist() {
 
 #[test]
 fn reads_full_bundled_cellsnp_vcf_snplist_real_data() {
+    // Only in the original, which is not a part of this repository.
+    if !std::path::Path::new("cellsnp-lite/data").is_dir() {
+        skipped("the original program");
+        return;
+    }
     let mut pl = snplist_t::default();
     let mut ret = -1;
     let n = get_snplist_from_vcf(
@@ -3033,7 +3040,12 @@ fn reads_full_bundled_cellsnp_vcf_snplist_real_data() {
 
 #[test]
 fn rewrite_mtx_on_full_bundled_matrix_keeps_old_dimensions_as_first_record_like_c() {
-    let dir = std::env::temp_dir().join(format!(
+    // Only in the original, which is not a part of this repository.
+    if !std::path::Path::new("cellsnp-lite/data").is_dir() {
+        skipped("the original program");
+        return;
+    }
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-rewrite-real-mtx-{}",
         std::process::id()
     ));
@@ -3064,7 +3076,7 @@ fn rewrite_mtx_on_full_bundled_matrix_keeps_old_dimensions_as_first_record_like_
 
 #[test]
 fn reads_plain_gzip_vcf_snplist_like_htslib() {
-    let dir = std::env::temp_dir().join(format!("cellsnp-lite-rs-gzip-vcf-{}", std::process::id()));
+    let dir = temp_dir().join(format!("cellsnp-lite-rs-gzip-vcf-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let vcf_path = dir.join("sites.vcf.gz");
     let file = std::fs::File::create(&vcf_path).unwrap();
@@ -3087,7 +3099,7 @@ fn reads_plain_gzip_vcf_snplist_like_htslib() {
 
 #[test]
 fn reads_plain_vcf_with_gz_extension_like_hts_open() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-plain-vcf-gz-name-{}",
         std::process::id()
     ));
@@ -3110,7 +3122,7 @@ fn reads_plain_vcf_with_gz_extension_like_hts_open() {
 
 #[test]
 fn reads_plain_gzip_vcf_without_gz_extension_like_hts_open() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-gzip-vcf-noext-{}",
         std::process::id()
     ));
@@ -3136,7 +3148,7 @@ fn reads_plain_gzip_vcf_without_gz_extension_like_hts_open() {
 
 #[test]
 fn reads_bgzf_vcf_without_gz_extension_like_hts_open() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-bgzf-vcf-noext-{}",
         std::process::id()
     ));
@@ -3164,7 +3176,7 @@ fn reads_bgzf_vcf_without_gz_extension_like_hts_open() {
 
 #[test]
 fn get_snplist_from_vcf_uses_c_string_path_before_nul_like_hts_open() {
-    let dir = std::env::temp_dir().join(format!("cellsnp-lite-rs-vcf-nul-{}", std::process::id()));
+    let dir = temp_dir().join(format!("cellsnp-lite-rs-vcf-nul-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let vcf_path = dir.join("sites.vcf");
     std::fs::write(
@@ -3189,7 +3201,7 @@ fn get_snplist_from_vcf_uses_c_string_path_before_nul_like_hts_open() {
 
 #[test]
 fn get_snplist_macro_wrapper_forwards_to_vcf_loader() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-get-snplist-wrapper-{}",
         std::process::id()
     ));
@@ -3215,7 +3227,7 @@ fn get_snplist_macro_wrapper_forwards_to_vcf_loader() {
 
 #[test]
 fn get_snplist_from_vcf_uses_c_string_allele_lengths_before_nul() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-vcf-allele-nul-{}",
         std::process::id()
     ));
@@ -3238,7 +3250,7 @@ fn get_snplist_from_vcf_uses_c_string_allele_lengths_before_nul() {
 
 #[test]
 fn get_snplist_from_vcf_preserves_raw_chrom_bytes_like_htslib_strings() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-vcf-chrom-raw-{}",
         std::process::id()
     ));
@@ -3275,7 +3287,7 @@ fn reads_bcf_snplist_like_htslib() {
         variant::record_buf::AlternateBases,
     };
 
-    let dir = std::env::temp_dir().join(format!("cellsnp-lite-rs-bcf-vcf-{}", std::process::id()));
+    let dir = temp_dir().join(format!("cellsnp-lite-rs-bcf-vcf-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let bcf_path = dir.join("sites.bcf");
 
@@ -3315,7 +3327,7 @@ fn reads_bcf_snplist_without_bcf_extension_like_hts_open() {
         variant::record_buf::AlternateBases,
     };
 
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-bcf-renamed-{}",
         std::process::id()
     ));
@@ -3350,8 +3362,7 @@ fn reads_bcf_snplist_without_bcf_extension_like_hts_open() {
 
 #[test]
 fn reads_plain_vcf_with_bcf_extension_like_hts_open() {
-    let dir =
-        std::env::temp_dir().join(format!("cellsnp-lite-rs-vcf-as-bcf-{}", std::process::id()));
+    let dir = temp_dir().join(format!("cellsnp-lite-rs-vcf-as-bcf-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let vcf_path = dir.join("sites.bcf");
     std::fs::write(
@@ -3373,7 +3384,7 @@ fn reads_plain_vcf_with_bcf_extension_like_hts_open() {
 
 #[test]
 fn get_snplist_from_vcf_skips_non_snv_records_like_c() {
-    let dir = std::env::temp_dir().join(format!("cellsnp-lite-rs-vcf-skip-{}", std::process::id()));
+    let dir = temp_dir().join(format!("cellsnp-lite-rs-vcf-skip-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let vcf_path = dir.join("sites.vcf");
     std::fs::write(
@@ -3406,7 +3417,7 @@ fn get_snplist_from_vcf_skips_non_snv_records_like_c() {
 
 #[test]
 fn get_snplist_from_vcf_marks_nonnumeric_position_missing_like_htslib() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-vcf-malformed-{}",
         std::process::id()
     ));
@@ -3435,7 +3446,7 @@ fn get_snplist_from_vcf_marks_nonnumeric_position_missing_like_htslib() {
 
 #[test]
 fn get_snplist_from_vcf_marks_non_ascii_position_missing_without_utf8_decode() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-vcf-pos-raw-bad-{}",
         std::process::id()
     ));
@@ -3459,7 +3470,7 @@ fn get_snplist_from_vcf_marks_non_ascii_position_missing_without_utf8_decode() {
 
 #[test]
 fn get_snplist_from_vcf_marks_nonpositive_position_missing_like_htslib() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-vcf-pos-zero-{}",
         std::process::id()
     ));
@@ -3484,7 +3495,7 @@ fn get_snplist_from_vcf_marks_nonpositive_position_missing_like_htslib() {
 
 #[test]
 fn get_snplist_from_vcf_accepts_crlf_five_column_records_like_htslib() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-vcf-crlf-five-col-{}",
         std::process::id()
     ));
@@ -3509,7 +3520,7 @@ fn get_snplist_from_vcf_accepts_crlf_five_column_records_like_htslib() {
 
 #[test]
 fn get_snplist_from_vcf_normalizes_empty_ref_alt_fields_like_htslib() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-vcf-empty-alleles-{}",
         std::process::id()
     ));
@@ -3533,7 +3544,7 @@ fn get_snplist_from_vcf_normalizes_empty_ref_alt_fields_like_htslib() {
 
 #[test]
 fn get_snplist_from_vcf_accepts_truncated_records_like_htslib() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-vcf-truncated-records-{}",
         std::process::id()
     ));
@@ -3558,8 +3569,7 @@ fn get_snplist_from_vcf_accepts_truncated_records_like_htslib() {
 
 #[test]
 fn get_snplist_from_vcf_returns_new_count_when_appending_like_c() {
-    let dir =
-        std::env::temp_dir().join(format!("cellsnp-lite-rs-vcf-append-{}", std::process::id()));
+    let dir = temp_dir().join(format!("cellsnp-lite-rs-vcf-append-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let vcf_path = dir.join("sites.vcf");
     std::fs::write(
@@ -3732,7 +3742,7 @@ fn csp_mplp_stat_rejects_ref_or_alt_idx_past_fixed_base_arrays() {
 
 #[test]
 fn csp_mplp_stat_uses_seq_nt16_for_lowercase_fasta_ref() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-lower-ref-stat-{}",
         std::process::id()
     ));
@@ -3767,7 +3777,7 @@ fn csp_mplp_stat_uses_seq_nt16_for_lowercase_fasta_ref() {
 
 #[test]
 fn csp_mplp_stat_uses_raw_fasta_ref_byte_for_invalid_base_like_seq_nt16() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-raw-ref-stat-{}",
         std::process::id()
     ));
@@ -3801,7 +3811,7 @@ fn csp_mplp_stat_uses_raw_fasta_ref_byte_for_invalid_base_like_seq_nt16() {
 
 #[test]
 fn csp_mplp_get_ref_reads_wrapped_fasta_and_chr_alias() {
-    let dir = std::env::temp_dir().join(format!("cellsnp-lite-rs-ref-{}", std::process::id()));
+    let dir = temp_dir().join(format!("cellsnp-lite-rs-ref-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let fasta_path = dir.join("ref.fa");
     std::fs::write(&fasta_path, ">chr1 description\nACGT\nTGCA\n>2\nNNNN\n").unwrap();
@@ -3827,7 +3837,7 @@ fn csp_mplp_get_ref_reads_wrapped_fasta_and_chr_alias() {
 
 #[test]
 fn csp_mplp_get_ref_prefers_exact_name_before_chr_alias_like_c() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-ref-exact-first-{}",
         std::process::id()
     ));
@@ -3852,7 +3862,7 @@ fn csp_mplp_get_ref_prefers_exact_name_before_chr_alias_like_c() {
 
 #[test]
 fn csp_mplp_prepare_and_get_ref_use_c_string_refseq_path_before_nul() {
-    let dir = std::env::temp_dir().join(format!("cellsnp-lite-rs-ref-nul-{}", std::process::id()));
+    let dir = temp_dir().join(format!("cellsnp-lite-rs-ref-nul-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let fasta_path = dir.join("ref.fa");
     std::fs::write(&fasta_path, ">chr1\nACGT\n").unwrap();
@@ -3879,7 +3889,7 @@ fn csp_mplp_prepare_and_get_ref_use_c_string_refseq_path_before_nul() {
 
 #[test]
 fn csp_mplp_get_ref_uses_c_string_chrom_before_nul() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-ref-chrom-nul-{}",
         std::process::id()
     ));
@@ -3904,7 +3914,7 @@ fn csp_mplp_get_ref_uses_c_string_chrom_before_nul() {
 
 #[test]
 fn csp_mplp_get_ref_preserves_raw_fasta_header_bytes_like_faidx() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-ref-header-raw-{}",
         std::process::id()
     ));
@@ -3977,7 +3987,7 @@ fn fasta_lines_with_blanks_are_an_error() {
 #[test]
 #[cfg(unix)]
 fn csp_mplp_get_ref_uses_raw_non_utf8_refseq_path_like_c_path_bytes() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-ref-path-raw-{}",
         std::process::id()
     ));
@@ -4020,7 +4030,7 @@ fn get_bam_aux_str_returns_c_string_prefix_like_bam_aux2z() {
 
 #[test]
 fn check_args_sample_ids_disable_default_cell_tag() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-check-samples-{}",
         std::process::id()
     ));
@@ -4043,7 +4053,7 @@ fn check_args_sample_ids_disable_default_cell_tag() {
 
 #[test]
 fn check_args_treats_present_empty_input_array_as_c_pointer() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-empty-input-pointer-{}",
         std::process::id()
     ));
@@ -4064,7 +4074,7 @@ fn check_args_treats_present_empty_input_array_as_c_pointer() {
 
 #[test]
 fn check_args_uses_c_string_paths_before_nul_for_inputs_and_out_dir() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-check-nul-paths-{}",
         std::process::id()
     ));
@@ -4097,7 +4107,7 @@ fn check_args_uses_c_string_paths_before_nul_for_inputs_and_out_dir() {
 #[test]
 #[cfg(unix)]
 fn check_args_uses_raw_non_utf8_input_and_out_dir_paths_like_c_path_bytes() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-check-raw-paths-{}",
         std::process::id()
     ));
@@ -4123,7 +4133,7 @@ fn check_args_uses_raw_non_utf8_input_and_out_dir_paths_like_c_path_bytes() {
 
 #[test]
 fn check_args_uses_c_string_list_paths_before_nul_like_hts_readlist() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-check-nul-lists-{}",
         std::process::id()
     ));
@@ -4163,7 +4173,7 @@ fn check_args_uses_c_string_list_paths_before_nul_like_hts_readlist() {
 
 #[test]
 fn check_args_treats_present_empty_sample_id_array_as_c_pointer() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-empty-sid-pointer-{}",
         std::process::id()
     ));
@@ -4190,7 +4200,7 @@ fn check_args_treats_present_empty_sample_id_array_as_c_pointer() {
 #[test]
 #[cfg(unix)]
 fn check_args_uses_raw_non_utf8_list_paths_like_c_path_bytes() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-check-raw-list-paths-{}",
         std::process::id()
     ));
@@ -4220,7 +4230,7 @@ fn check_args_uses_raw_non_utf8_list_paths_like_c_path_bytes() {
 #[test]
 #[cfg(unix)]
 fn check_args_preserves_raw_non_utf8_input_paths_read_from_list_like_hts_readlines() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-check-raw-input-list-lines-{}",
         std::process::id()
     ));
@@ -4248,7 +4258,7 @@ fn check_args_preserves_raw_non_utf8_input_paths_read_from_list_like_hts_readlin
 
 #[test]
 fn check_args_preserves_raw_bytes_in_list_lines_like_hts_readlines() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-check-raw-list-lines-{}",
         std::process::id()
     ));
@@ -4279,7 +4289,7 @@ fn check_args_preserves_raw_bytes_in_list_lines_like_hts_readlines() {
 
 #[test]
 fn check_args_strips_crlf_list_lines_like_hts_readlines() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-check-crlf-list-lines-{}",
         std::process::id()
     ));
@@ -4305,7 +4315,7 @@ fn check_args_strips_crlf_list_lines_like_hts_readlines() {
 
 #[test]
 fn check_args_reads_gzip_list_without_gz_extension_like_hts_readlines() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-check-gzip-list-noext-{}",
         std::process::id()
     ));
@@ -4334,7 +4344,7 @@ fn check_args_reads_gzip_list_without_gz_extension_like_hts_readlines() {
 
 #[test]
 fn check_args_reads_plain_list_with_gz_extension_like_hts_readlines() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-check-plain-list-gz-name-{}",
         std::process::id()
     ));
@@ -4360,7 +4370,7 @@ fn check_args_reads_plain_list_with_gz_extension_like_hts_readlines() {
 
 #[test]
 fn check_args_uses_c_string_barcode_path_and_none_region_before_nul() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-check-nul-barcode-{}",
         std::process::id()
     ));
@@ -4394,7 +4404,7 @@ fn check_args_uses_c_string_barcode_path_and_none_region_before_nul() {
 #[test]
 #[cfg(unix)]
 fn check_args_uses_raw_non_utf8_barcode_path_like_c_path_bytes() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-check-raw-barcode-path-{}",
         std::process::id()
     ));
@@ -4424,7 +4434,7 @@ fn check_args_uses_raw_non_utf8_barcode_path_like_c_path_bytes() {
 #[test]
 #[cfg(unix)]
 fn check_args_sorts_raw_non_utf8_barcodes_like_c_bytes() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-check-raw-barcode-sort-{}",
         std::process::id()
     ));
@@ -4453,7 +4463,7 @@ fn check_args_sorts_raw_non_utf8_barcodes_like_c_bytes() {
 
 #[test]
 fn check_args_uses_c_string_tag_sentinels_before_nul() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-check-nul-tags-{}",
         std::process::id()
     ));
@@ -4495,7 +4505,7 @@ fn check_args_uses_c_string_tag_sentinels_before_nul() {
 
 #[test]
 fn check_args_rejects_sample_ids_and_sample_list_together() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-check-sample-conflict-{}",
         std::process::id()
     ));
@@ -4519,7 +4529,7 @@ fn check_args_rejects_sample_ids_and_sample_list_together() {
 
 #[test]
 fn check_args_mkdir_fails_for_missing_parent_like_c() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-check-mkdir-parent-{}",
         std::process::id()
     ));
@@ -4539,7 +4549,7 @@ fn check_args_mkdir_fails_for_missing_parent_like_c() {
 
 #[test]
 fn check_args_sets_tp_max_open_from_rlimit_like_c() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-check-rlimit-{}",
         std::process::id()
     ));
@@ -4561,7 +4571,7 @@ fn check_args_sets_tp_max_open_from_rlimit_like_c() {
 
 #[test]
 fn check_args_generates_default_sample_ids_like_c() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-check-default-sids-{}",
         std::process::id()
     ));
@@ -4587,7 +4597,7 @@ fn check_args_generates_default_sample_ids_like_c() {
 
 #[test]
 fn check_args_regions_vcf_clears_chroms_like_c() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-check-vcf-prefer-{}",
         std::process::id()
     ));
@@ -4618,7 +4628,7 @@ fn check_args_regions_vcf_clears_chroms_like_c() {
 
 #[test]
 fn check_args_treats_present_empty_chrom_array_as_c_pointer() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-empty-chrom-pointer-{}",
         std::process::id()
     ));
@@ -4647,7 +4657,7 @@ fn check_args_treats_present_empty_chrom_array_as_c_pointer() {
 
 #[test]
 fn check_args_none_regions_clears_snp_list_and_keeps_chroms_like_c() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-check-none-regions-{}",
         std::process::id()
     ));
@@ -4674,7 +4684,7 @@ fn check_args_none_regions_clears_snp_list_and_keeps_chroms_like_c() {
 
 #[test]
 fn cli_samfile_preserves_empty_comma_fields_like_hts_readlist() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-empty-sam-field-{}",
         std::process::id()
     ));
@@ -5315,7 +5325,7 @@ fn pileup_read_clears_stale_tags_when_lookup_fails_like_c_assignment() {
 
 #[test]
 fn fetch_snp_scans_sam_with_noodles() {
-    let dir = std::env::temp_dir().join(format!("cellsnp-lite-rs-{}", std::process::id()));
+    let dir = temp_dir().join(format!("cellsnp-lite-rs-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let sam_path = dir.join("fetch_snp_scans_sam.sam");
     std::fs::write(
@@ -5360,7 +5370,7 @@ fn fetch_snp_scans_sam_with_noodles() {
 
 #[test]
 fn fetch_snp_uses_raw_max_depth_comparison_like_c() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-fetch-max-depth-{}",
         std::process::id()
     ));
@@ -5394,7 +5404,6 @@ fn fetch_snp_uses_raw_max_depth_comparison_like_c() {
         alt: b'G' as i8,
     };
     let mut bfs = vec![csp_bam_fs::open(&sam_path, &gs).unwrap()];
-    let mut pileup = csp_pileup_init();
 
     gs.max_depth = 0;
     let mut mplp = csp_mplp_init();
@@ -5411,7 +5420,7 @@ fn fetch_snp_uses_raw_max_depth_comparison_like_c() {
 
 #[test]
 fn fetch_snp_finds_no_reads_at_negative_position() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-fetch-negative-pos-{}",
         std::process::id()
     ));
@@ -5454,7 +5463,7 @@ fn fetch_snp_finds_no_reads_at_negative_position() {
 
 #[test]
 fn fetch_snp_uses_c_string_chrom_before_nul_like_htslib_lookup() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-fetch-chrom-nul-{}",
         std::process::id()
     ));
@@ -5496,7 +5505,7 @@ fn fetch_snp_uses_c_string_chrom_before_nul_like_htslib_lookup() {
 
 #[test]
 fn fetch_snp_uses_bam_csi_index() {
-    let dir = std::env::temp_dir().join(format!("cellsnp-lite-rs-csi-{}", std::process::id()));
+    let dir = temp_dir().join(format!("cellsnp-lite-rs-csi-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let sam_path = dir.join("input.sam");
     let bam_path = dir.join("input.bam");
@@ -5505,16 +5514,17 @@ fn fetch_snp_uses_bam_csi_index() {
         "@HD\tVN:1.6\tSO:coordinate\n@SQ\tSN:sq0\tLN:50\nr1\t0\tsq0\t8\t60\t5M\t*\t0\t0\tACGTA\tIIIII\n",
     )
     .unwrap();
-    let Ok(status) = Command::new("samtools")
+    let Ok(status) = Command::new(samtools())
         .args(["view", "-b", "-o"])
         .arg(&bam_path)
         .arg(&sam_path)
         .status()
     else {
+        skipped("samtools");
         return;
     };
     assert!(status.success());
-    let status = Command::new("samtools")
+    let status = Command::new(samtools())
         .args(["index", "-c"])
         .arg(&bam_path)
         .status()
@@ -5556,7 +5566,7 @@ fn fetch_snp_uses_bam_csi_index() {
 
 #[test]
 fn fetch_snp_uses_indexed_cram_with_reference() {
-    let dir = std::env::temp_dir().join(format!("cellsnp-lite-rs-cram-{}", std::process::id()));
+    let dir = temp_dir().join(format!("cellsnp-lite-rs-cram-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let fasta_path = dir.join("ref.fa");
     let sam_path = dir.join("input.sam");
@@ -5571,15 +5581,16 @@ fn fetch_snp_uses_indexed_cram_with_reference() {
         "@HD\tVN:1.6\tSO:coordinate\n@SQ\tSN:sq0\tLN:50\nr1\t0\tsq0\t8\t60\t5M\t*\t0\t0\tACGTA\tIIIII\n",
     )
     .unwrap();
-    let Ok(status) = Command::new("samtools")
+    let Ok(status) = Command::new(samtools())
         .arg("faidx")
         .arg(&fasta_path)
         .status()
     else {
+        skipped("samtools");
         return;
     };
     assert!(status.success());
-    let status = Command::new("samtools")
+    let status = Command::new(samtools())
         .args(["view", "-C", "-T"])
         .arg(&fasta_path)
         .args(["-o"])
@@ -5588,7 +5599,7 @@ fn fetch_snp_uses_indexed_cram_with_reference() {
         .status()
         .unwrap();
     assert!(status.success());
-    let status = Command::new("samtools")
+    let status = Command::new(samtools())
         .arg("index")
         .arg(&cram_path)
         .status()
@@ -5641,7 +5652,7 @@ fn fetch_snp_uses_indexed_cram_with_reference() {
 
 #[test]
 fn fetch_snp_detects_cram_content_without_cram_extension_like_hts_open() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-renamed-cram-{}",
         std::process::id()
     ));
@@ -5659,15 +5670,16 @@ fn fetch_snp_detects_cram_content_without_cram_extension_like_hts_open() {
         "@HD\tVN:1.6\tSO:coordinate\n@SQ\tSN:sq0\tLN:50\nr1\t0\tsq0\t8\t60\t5M\t*\t0\t0\tACGTA\tIIIII\n",
     )
     .unwrap();
-    let Ok(status) = Command::new("samtools")
+    let Ok(status) = Command::new(samtools())
         .arg("faidx")
         .arg(&fasta_path)
         .status()
     else {
+        skipped("samtools");
         return;
     };
     assert!(status.success());
-    let status = Command::new("samtools")
+    let status = Command::new(samtools())
         .args(["view", "-C", "-T"])
         .arg(&fasta_path)
         .args(["-o"])
@@ -5676,7 +5688,7 @@ fn fetch_snp_detects_cram_content_without_cram_extension_like_hts_open() {
         .status()
         .unwrap();
     assert!(status.success());
-    let status = Command::new("samtools")
+    let status = Command::new(samtools())
         .arg("index")
         .arg(&cram_path)
         .status()
@@ -5719,7 +5731,7 @@ fn fetch_snp_detects_cram_content_without_cram_extension_like_hts_open() {
 
 #[test]
 fn csp_fetch_writes_counts_from_sam() {
-    let dir = std::env::temp_dir().join(format!("cellsnp-lite-rs-fetch-{}", std::process::id()));
+    let dir = temp_dir().join(format!("cellsnp-lite-rs-fetch-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let sam_path = dir.join("input.sam");
     std::fs::write(
@@ -5806,7 +5818,7 @@ fn csp_fetch_writes_counts_from_sam() {
 
 #[test]
 fn csp_fetch_reuses_indexed_bam_window_for_adjacent_snps() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-fetch-bam-window-{}",
         std::process::id()
     ));
@@ -5818,16 +5830,17 @@ fn csp_fetch_reuses_indexed_bam_window_for_adjacent_snps() {
         "@HD\tVN:1.6\tSO:coordinate\n@SQ\tSN:sq0\tLN:100\nr1\t0\tsq0\t8\t60\t5M\t*\t0\t0\tACGTA\tIIIII\n",
     )
     .unwrap();
-    let Ok(status) = Command::new("samtools")
+    let Ok(status) = Command::new(samtools())
         .args(["view", "-b", "-o"])
         .arg(&bam_path)
         .arg(&sam_path)
         .status()
     else {
+        skipped("samtools");
         return;
     };
     assert!(status.success());
-    let status = Command::new("samtools")
+    let status = Command::new(samtools())
         .arg("index")
         .arg(&bam_path)
         .status()
@@ -5918,7 +5931,7 @@ fn csp_fetch_reuses_indexed_bam_window_for_adjacent_snps() {
 
 #[test]
 fn csp_fetch_final_merge_failure_removes_tmp_files_like_c_clean_path() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-fetch-merge-clean-{}",
         std::process::id()
     ));
@@ -5983,7 +5996,7 @@ fn csp_fetch_final_merge_failure_removes_tmp_files_like_c_clean_path() {
 
 #[test]
 fn csp_fetch_core_keeps_final_snp_error_ret_like_c() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-fetch-final-error-{}",
         std::process::id()
     ));
@@ -6050,7 +6063,7 @@ fn csp_fetch_core_keeps_final_snp_error_ret_like_c() {
 fn csp_fetch_core_rejects_declared_chunk_past_snp_vector_instead_of_truncating() {
     let mut gs = global_settings::default();
     gll_set_default(&mut gs);
-    gs.in_fns = vec![std::env::temp_dir().join("missing.sam")];
+    gs.in_fns = vec![temp_dir().join("missing.sam")];
     gs.nin = 1;
     gs.sample_ids = vec!["Sample_0".to_string()];
     gs.nsid = 1;
@@ -6082,7 +6095,7 @@ fn csp_fetch_core_rejects_declared_chunk_past_snp_vector_instead_of_truncating()
 
     let mut gs = global_settings::default();
     gll_set_default(&mut gs);
-    gs.in_fns = vec![std::env::temp_dir().join("missing.sam")];
+    gs.in_fns = vec![temp_dir().join("missing.sam")];
     gs.nin = 1;
     gs.sample_ids = vec!["Sample_0".to_string()];
     gs.nsid = 1;
@@ -6145,7 +6158,7 @@ fn csp_fetch_core_returns_thread_error_when_tp_errno_is_pre_set_like_c() {
 
 #[test]
 fn csp_pileup_core_resolves_zero_nfs_from_global_nin_before_path_collection() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-pileup-core-nfs-zero-{}",
         std::process::id()
     ));
@@ -6199,7 +6212,7 @@ fn csp_pileup_core_resolves_zero_nfs_from_global_nin_before_path_collection() {
 
 #[test]
 fn csp_pileup_core_empty_target_list_does_not_fall_back_to_whole_pileup() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-pileup-empty-target-{}",
         std::process::id()
     ));
@@ -6256,7 +6269,7 @@ fn csp_pileup_core_empty_target_list_does_not_fall_back_to_whole_pileup() {
 
 #[test]
 fn csp_pileup_core_requires_target_index_when_target_mode_is_set() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-pileup-target-index-{}",
         std::process::id()
     ));
@@ -6313,7 +6326,7 @@ fn csp_pileup_core_requires_target_index_when_target_mode_is_set() {
 
 #[test]
 fn csp_pileup_core_returns_zero_processed_on_setup_open_failure_like_c() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-pileup-core-open-fail-{}",
         std::process::id()
     ));
@@ -6321,7 +6334,7 @@ fn csp_pileup_core_returns_zero_processed_on_setup_open_failure_like_c() {
 
     let mut gs = global_settings::default();
     gll_set_default(&mut gs);
-    gs.in_fns = vec![std::env::temp_dir().join("unused.sam")];
+    gs.in_fns = vec![temp_dir().join("unused.sam")];
     gs.nin = 1;
     gs.sample_ids = vec!["Sample_0".to_string()];
     gs.nsid = 1;
@@ -6357,7 +6370,7 @@ fn csp_pileup_core_returns_zero_processed_on_setup_open_failure_like_c() {
 fn csp_pileup_core_returns_zero_processed_on_prepare_failure_like_c() {
     let mut gs = global_settings::default();
     gll_set_default(&mut gs);
-    gs.in_fns = vec![std::env::temp_dir().join("unused.sam")];
+    gs.in_fns = vec![temp_dir().join("unused.sam")];
     gs.nin = 1;
     gs.barcodes.clear();
     gs.barcodes_present = true;
@@ -6418,7 +6431,7 @@ fn csp_pileup_core_returns_thread_error_when_tp_errno_is_pre_set_like_c() {
 fn csp_pileup_core_rejects_declared_chunk_past_chrom_vector_instead_of_truncating() {
     let mut gs = global_settings::default();
     gll_set_default(&mut gs);
-    gs.in_fns = vec![std::env::temp_dir().join("missing.sam")];
+    gs.in_fns = vec![temp_dir().join("missing.sam")];
     gs.nin = 1;
     gs.sample_ids = vec!["Sample_0".to_string()];
     gs.nsid = 1;
@@ -6446,7 +6459,7 @@ fn csp_pileup_core_rejects_declared_chunk_past_chrom_vector_instead_of_truncatin
 
     let mut gs = global_settings::default();
     gll_set_default(&mut gs);
-    gs.in_fns = vec![std::env::temp_dir().join("missing.sam")];
+    gs.in_fns = vec![temp_dir().join("missing.sam")];
     gs.nin = 1;
     gs.sample_ids = vec!["Sample_0".to_string()];
     gs.nsid = 1;
@@ -6475,7 +6488,7 @@ fn csp_pileup_core_rejects_declared_chunk_past_chrom_vector_instead_of_truncatin
 
 #[test]
 fn csp_fetch_rejects_declared_counts_past_backing_vectors_before_truncating() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-fetch-top-counts-{}",
         std::process::id()
     ));
@@ -6537,7 +6550,7 @@ fn csp_fetch_rejects_declared_counts_past_backing_vectors_before_truncating() {
 
 #[test]
 fn csp_pileup_rejects_declared_counts_past_backing_vectors_before_truncating() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-pileup-top-counts-{}",
         std::process::id()
     ));
@@ -6590,7 +6603,7 @@ fn csp_pileup_rejects_declared_counts_past_backing_vectors_before_truncating() {
 
 #[test]
 fn csp_fetch_and_pileup_require_vcf_outputs_like_checked_c_setup() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-required-vcf-{}",
         std::process::id()
     ));
@@ -6660,7 +6673,7 @@ fn csp_fetch_and_pileup_require_vcf_outputs_like_checked_c_setup() {
 
 #[test]
 fn csp_fetch_and_pileup_require_output_filenames_like_checked_c_setup() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-required-output-fn-{}",
         std::process::id()
     ));
@@ -6740,7 +6753,7 @@ fn csp_fetch_and_pileup_require_output_filenames_like_checked_c_setup() {
 
 #[test]
 fn cli_gzip_writes_bgzf_vcf_with_noodles() {
-    let dir = std::env::temp_dir().join(format!("cellsnp-lite-rs-cli-gzip-{}", std::process::id()));
+    let dir = temp_dir().join(format!("cellsnp-lite-rs-cli-gzip-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let sam_path = dir.join("input.sam");
     let vcf_path = dir.join("sites.vcf");
@@ -6797,7 +6810,7 @@ fn cli_gzip_writes_bgzf_vcf_with_noodles() {
 
 #[test]
 fn cli_header_write_failure_exits_one_before_partial_outputs_like_c() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-header-fail-{}",
         std::process::id()
     ));
@@ -6840,7 +6853,7 @@ fn cli_header_write_failure_exits_one_before_partial_outputs_like_c() {
 
 #[test]
 fn cli_mode_failure_maps_negative_run_result_to_main_error_one_like_c() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-mode-fail-{}",
         std::process::id()
     ));
@@ -6880,8 +6893,7 @@ fn cli_mode_failure_maps_negative_run_result_to_main_error_one_like_c() {
 
 #[test]
 fn cli_accepts_named_sam_flags() {
-    let dir =
-        std::env::temp_dir().join(format!("cellsnp-lite-rs-cli-flags-{}", std::process::id()));
+    let dir = temp_dir().join(format!("cellsnp-lite-rs-cli-flags-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let sam_path = dir.join("input.sam");
     let vcf_path = dir.join("sites.vcf");
@@ -6928,7 +6940,7 @@ fn cli_accepts_named_sam_flags() {
 
 #[test]
 fn cli_fetch_skips_unknown_snp_chromosome_even_when_min_count_is_zero() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-fetch-missing-chrom-{}",
         std::process::id()
     ));
@@ -6979,7 +6991,7 @@ fn cli_fetch_skips_unknown_snp_chromosome_even_when_min_count_is_zero() {
 
 #[test]
 fn cli_inclflag_requires_named_sam_flag() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-inclflag-{}",
         std::process::id()
     ));
@@ -7035,7 +7047,7 @@ fn cli_inclflag_requires_named_sam_flag() {
 
 #[test]
 fn cli_flags_match_bam_str2flag_numeric_prefixes() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-hex-flag-{}",
         std::process::id()
     ));
@@ -7085,7 +7097,7 @@ fn cli_flags_match_bam_str2flag_numeric_prefixes() {
 
 #[test]
 fn cli_flags_accept_hex_marker_without_digits_like_bam_str2flag() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-hex-empty-flag-{}",
         std::process::id()
     ));
@@ -7135,7 +7147,7 @@ fn cli_flags_accept_hex_marker_without_digits_like_bam_str2flag() {
 
 #[test]
 fn cli_flags_reject_non_htslib_separators() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-bad-flag-sep-{}",
         std::process::id()
     ));
@@ -7175,8 +7187,7 @@ fn cli_flags_reject_non_htslib_separators() {
 
 #[test]
 fn cli_countorphan_controls_anomalous_pair_filter() {
-    let base =
-        std::env::temp_dir().join(format!("cellsnp-lite-rs-cli-orphan-{}", std::process::id()));
+    let base = temp_dir().join(format!("cellsnp-lite-rs-cli-orphan-{}", std::process::id()));
     let default_dir = base.join("default");
     let count_dir = base.join("count");
     std::fs::create_dir_all(&default_dir).unwrap();
@@ -7235,7 +7246,7 @@ fn cli_countorphan_controls_anomalous_pair_filter() {
 
 #[test]
 fn cli_genotype_writes_cells_vcf_sample_columns() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-genotype-{}",
         std::process::id()
     ));
@@ -7293,7 +7304,7 @@ fn cli_genotype_writes_cells_vcf_sample_columns() {
 
 #[test]
 fn cli_genotype_doubletgl_writes_five_pl_values() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-doubletgl-{}",
         std::process::id()
     ));
@@ -7351,7 +7362,7 @@ fn cli_genotype_doubletgl_writes_five_pl_values() {
 
 #[test]
 fn cli_targets_vcf_limits_pileup_to_target_sites() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-targets-{}",
         std::process::id()
     ));
@@ -7402,7 +7413,7 @@ fn cli_targets_vcf_limits_pileup_to_target_sites() {
 
 #[test]
 fn cli_targets_vcf_outputs_sites_in_coordinate_order() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-target-order-{}",
         std::process::id()
     ));
@@ -7455,7 +7466,7 @@ fn cli_targets_vcf_outputs_sites_in_coordinate_order() {
 
 #[test]
 fn cli_targets_vcf_emits_duplicate_positions_once() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-target-dups-{}",
         std::process::id()
     ));
@@ -7506,7 +7517,7 @@ fn cli_targets_vcf_emits_duplicate_positions_once() {
 
 #[test]
 fn cli_fetch_accepts_chr_alias_between_vcf_and_sam_header() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-chr-alias-{}",
         std::process::id()
     ));
@@ -7556,7 +7567,7 @@ fn cli_fetch_accepts_chr_alias_between_vcf_and_sam_header() {
 
 #[test]
 fn cli_fetch_respects_max_depth_per_input_file() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-max-depth-{}",
         std::process::id()
     ));
@@ -7608,7 +7619,7 @@ fn cli_fetch_respects_max_depth_per_input_file() {
 
 #[test]
 fn cli_fetch_counts_multiple_sample_id_inputs() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-multisample-{}",
         std::process::id()
     ));
@@ -7674,7 +7685,7 @@ fn cli_fetch_counts_multiple_sample_id_inputs() {
 #[test]
 #[cfg(unix)]
 fn cli_fetch_preserves_raw_non_utf8_paths_like_c_argv_bytes() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-raw-paths-{}",
         std::process::id()
     ));
@@ -7732,7 +7743,7 @@ fn cli_fetch_preserves_raw_non_utf8_paths_like_c_argv_bytes() {
 
 #[test]
 fn cli_fetch_accepts_sam_file_list() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-sam-list-{}",
         std::process::id()
     ));
@@ -7796,7 +7807,7 @@ fn cli_fetch_accepts_sam_file_list() {
 
 #[test]
 fn cli_fetch_treats_plain_sam_with_bam_extension_like_hts_open() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-sam-as-bam-fetch-{}",
         std::process::id()
     ));
@@ -7846,7 +7857,7 @@ fn cli_fetch_treats_plain_sam_with_bam_extension_like_hts_open() {
 
 #[test]
 fn cli_fetch_treats_plain_sam_with_cram_extension_like_hts_open() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-sam-as-cram-fetch-{}",
         std::process::id()
     ));
@@ -7896,7 +7907,7 @@ fn cli_fetch_treats_plain_sam_with_cram_extension_like_hts_open() {
 
 #[test]
 fn cli_fetch_accepts_gzip_sam_input_like_hts_open() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-gzip-sam-fetch-{}",
         std::process::id()
     ));
@@ -7949,7 +7960,7 @@ fn cli_fetch_accepts_gzip_sam_input_like_hts_open() {
 
 #[test]
 fn cli_fetch_accepts_bgzf_sam_input_like_hts_open() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-bgzf-sam-fetch-{}",
         std::process::id()
     ));
@@ -8002,7 +8013,7 @@ fn cli_fetch_accepts_bgzf_sam_input_like_hts_open() {
 
 #[test]
 fn cli_fetch_accepts_bgzf_sam_file_list_like_hts_readlines() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-bgzf-sam-list-{}",
         std::process::id()
     ));
@@ -8059,7 +8070,7 @@ fn cli_fetch_accepts_bgzf_sam_file_list_like_hts_readlines() {
 
 #[test]
 fn cli_fetch_detects_bam_content_without_bam_extension_like_hts_open() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-renamed-bam-fetch-{}",
         std::process::id()
     ));
@@ -8072,12 +8083,13 @@ fn cli_fetch_detects_bam_content_without_bam_extension_like_hts_open() {
         "@HD\tVN:1.6\tSO:coordinate\n@SQ\tSN:sq0\tLN:50\nr1\t0\tsq0\t8\t60\t5M\t*\t0\t0\tACGTA\tIIIII\n",
     )
     .unwrap();
-    let Ok(status) = Command::new("samtools")
+    let Ok(status) = Command::new(samtools())
         .args(["view", "-b", "-o"])
         .arg(&bam_path)
         .arg(&sam_path)
         .status()
     else {
+        skipped("samtools");
         return;
     };
     assert!(status.success());
@@ -8119,7 +8131,7 @@ fn cli_fetch_detects_bam_content_without_bam_extension_like_hts_open() {
 
 #[test]
 fn cli_fetch_accepts_plain_gzip_sam_file_list_like_hts_readlines() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-gzip-sam-list-{}",
         std::process::id()
     ));
@@ -8176,7 +8188,7 @@ fn cli_fetch_accepts_plain_gzip_sam_file_list_like_hts_readlines() {
 
 #[test]
 fn cli_fetch_accepts_sample_id_list() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-sample-list-{}",
         std::process::id()
     ));
@@ -8238,7 +8250,7 @@ fn cli_fetch_accepts_sample_id_list() {
 
 #[test]
 fn cli_fetch_accepts_inline_sample_list_like_hts_readlines() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-inline-samples-{}",
         std::process::id()
     ));
@@ -8288,7 +8300,7 @@ fn cli_fetch_accepts_inline_sample_list_like_hts_readlines() {
 
 #[test]
 fn cli_fetch_accepts_bgzf_sample_id_list_like_hts_readlines() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-bgzf-samples-{}",
         std::process::id()
     ));
@@ -8345,7 +8357,7 @@ fn cli_fetch_accepts_bgzf_sample_id_list_like_hts_readlines() {
 
 #[test]
 fn cli_pileup_chrom_mode_writes_inferred_sites() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-chrom-pileup-{}",
         std::process::id()
     ));
@@ -8395,7 +8407,7 @@ fn cli_pileup_chrom_mode_writes_inferred_sites() {
 
 #[test]
 fn cli_pileup_rejects_unknown_chromosome_like_c_iterator_setup() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-missing-chrom-pileup-{}",
         std::process::id()
     ));
@@ -8438,7 +8450,7 @@ fn cli_pileup_rejects_unknown_chromosome_like_c_iterator_setup() {
 
 #[test]
 fn cli_pileup_accepts_gzip_sam_input_like_hts_open() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-gzip-sam-pileup-{}",
         std::process::id()
     ));
@@ -8489,7 +8501,7 @@ fn cli_pileup_accepts_gzip_sam_input_like_hts_open() {
 
 #[test]
 fn cli_pileup_accepts_bgzf_sam_input_like_hts_open() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-bgzf-sam-pileup-{}",
         std::process::id()
     ));
@@ -8540,7 +8552,7 @@ fn cli_pileup_accepts_bgzf_sam_input_like_hts_open() {
 
 #[test]
 fn cli_pileup_treats_plain_sam_with_bam_extension_like_hts_open() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-sam-as-bam-pileup-{}",
         std::process::id()
     ));
@@ -8588,7 +8600,7 @@ fn cli_pileup_treats_plain_sam_with_bam_extension_like_hts_open() {
 
 #[test]
 fn cli_pileup_treats_plain_sam_with_cram_extension_like_hts_open() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-sam-as-cram-pileup-{}",
         std::process::id()
     ));
@@ -8636,7 +8648,7 @@ fn cli_pileup_treats_plain_sam_with_cram_extension_like_hts_open() {
 
 #[test]
 fn cli_pileup_detects_bam_content_without_bam_extension_like_hts_open() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-renamed-bam-pileup-{}",
         std::process::id()
     ));
@@ -8648,12 +8660,13 @@ fn cli_pileup_detects_bam_content_without_bam_extension_like_hts_open() {
         "@HD\tVN:1.6\tSO:coordinate\n@SQ\tSN:sq0\tLN:50\nr1\t0\tsq0\t8\t60\t5M\t*\t0\t0\tACGTA\tIIIII\n",
     )
     .unwrap();
-    let Ok(status) = Command::new("samtools")
+    let Ok(status) = Command::new(samtools())
         .args(["view", "-b", "-o"])
         .arg(&bam_path)
         .arg(&sam_path)
         .status()
     else {
+        skipped("samtools");
         return;
     };
     assert!(status.success());
@@ -8692,7 +8705,7 @@ fn cli_pileup_detects_bam_content_without_bam_extension_like_hts_open() {
 
 #[test]
 fn cli_pileup_chrom_uses_c_string_name_before_nul() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-chrom-nul-pileup-{}",
         std::process::id()
     ));
@@ -8744,7 +8757,7 @@ fn cli_pileup_chrom_uses_c_string_name_before_nul() {
 
 #[test]
 fn cli_pileup_chrom_accepts_comma_separated_chromosomes() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-multichrom-pileup-{}",
         std::process::id()
     ));
@@ -8797,7 +8810,7 @@ fn cli_pileup_chrom_accepts_comma_separated_chromosomes() {
 
 #[test]
 fn cli_pileup_uses_lowercase_fasta_ref_like_seq_nt16() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-lower-ref-{}",
         std::process::id()
     ));
@@ -8847,7 +8860,7 @@ fn cli_pileup_uses_lowercase_fasta_ref_like_seq_nt16() {
 
 #[test]
 fn cli_fetch_counts_barcode_inputs_with_auto_umi() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-barcodes-{}",
         std::process::id()
     ));
@@ -8902,7 +8915,7 @@ fn cli_fetch_counts_barcode_inputs_with_auto_umi() {
 
 #[test]
 fn cli_fetch_rejects_numeric_barcode_tag_like_bam_aux2z() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-numeric-cb-tag-{}",
         std::process::id()
     ));
@@ -8954,7 +8967,7 @@ fn cli_fetch_rejects_numeric_barcode_tag_like_bam_aux2z() {
 
 #[test]
 fn cli_fetch_rejects_numeric_umi_tag_like_bam_aux2z() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-numeric-ub-tag-{}",
         std::process::id()
     ));
@@ -9004,8 +9017,7 @@ fn cli_fetch_rejects_numeric_umi_tag_like_bam_aux2z() {
 
 #[test]
 fn csp_fetch_uses_indexed_bam_when_bai_exists() {
-    let dir =
-        std::env::temp_dir().join(format!("cellsnp-lite-rs-fetch-bam-{}", std::process::id()));
+    let dir = temp_dir().join(format!("cellsnp-lite-rs-fetch-bam-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let sam_path = dir.join("input.sam");
     let bam_path = dir.join("input.bam");
@@ -9014,16 +9026,17 @@ fn csp_fetch_uses_indexed_bam_when_bai_exists() {
         "@HD\tVN:1.6\tSO:coordinate\n@SQ\tSN:sq0\tLN:50\nr1\t0\tsq0\t8\t60\t5M\t*\t0\t0\tACGTA\tIIIII\n",
     )
     .unwrap();
-    let Ok(status) = Command::new("samtools")
+    let Ok(status) = Command::new(samtools())
         .args(["view", "-b", "-o"])
         .arg(&bam_path)
         .arg(&sam_path)
         .status()
     else {
+        skipped("samtools");
         return;
     };
     assert!(status.success());
-    let status = Command::new("samtools")
+    let status = Command::new(samtools())
         .arg("index")
         .arg(&bam_path)
         .status()
@@ -9112,7 +9125,7 @@ fn csp_fetch_uses_indexed_bam_when_bai_exists() {
 
 #[test]
 fn csp_fetch_reports_no_reads_at_position_zero_like_c() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-fetch-bam-negpos-{}",
         std::process::id()
     ));
@@ -9124,16 +9137,17 @@ fn csp_fetch_reports_no_reads_at_position_zero_like_c() {
         "@HD\tVN:1.6\tSO:coordinate\n@SQ\tSN:sq0\tLN:50\nr1\t0\tsq0\t8\t60\t5M\t*\t0\t0\tACGTA\tIIIII\n",
     )
     .unwrap();
-    let Ok(status) = Command::new("samtools")
+    let Ok(status) = Command::new(samtools())
         .args(["view", "-b", "-o"])
         .arg(&bam_path)
         .arg(&sam_path)
         .status()
     else {
+        skipped("samtools");
         return;
     };
     assert!(status.success());
-    let status = Command::new("samtools")
+    let status = Command::new(samtools())
         .arg("index")
         .arg(&bam_path)
         .status()
@@ -9214,7 +9228,7 @@ fn csp_fetch_reports_no_reads_at_position_zero_like_c() {
 
 #[test]
 fn fetch_snp_uses_cell_and_umi_tags_from_sam() {
-    let dir = std::env::temp_dir().join(format!("cellsnp-lite-rs-tags-{}", std::process::id()));
+    let dir = temp_dir().join(format!("cellsnp-lite-rs-tags-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let sam_path = dir.join("tagged.sam");
     std::fs::write(
@@ -9263,7 +9277,7 @@ fn fetch_snp_uses_cell_and_umi_tags_from_sam() {
 #[test]
 #[cfg(unix)]
 fn fetch_snp_uses_raw_non_utf8_sam_path_like_c_path_bytes() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-fetch-path-raw-{}",
         std::process::id()
     ));
@@ -9307,7 +9321,7 @@ fn fetch_snp_uses_raw_non_utf8_sam_path_like_c_path_bytes() {
 
 #[test]
 fn csp_pileup_writes_inferred_sites_from_sam() {
-    let dir = std::env::temp_dir().join(format!("cellsnp-lite-rs-pileup-{}", std::process::id()));
+    let dir = temp_dir().join(format!("cellsnp-lite-rs-pileup-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let sam_path = dir.join("pileup.sam");
     std::fs::write(
@@ -9398,7 +9412,7 @@ fn csp_pileup_writes_inferred_sites_from_sam() {
 
 #[test]
 fn csp_pileup_partitions_by_declared_nchrom_like_c_not_chrom_vector_len() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-pileup-declared-nchrom-{}",
         std::process::id()
     ));
@@ -9484,7 +9498,7 @@ fn csp_pileup_partitions_by_declared_nchrom_like_c_not_chrom_vector_len() {
 #[test]
 #[cfg(unix)]
 fn csp_pileup_uses_raw_non_utf8_sam_path_like_c_path_bytes() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-pileup-path-raw-{}",
         std::process::id()
     ));
@@ -9567,7 +9581,7 @@ fn csp_pileup_uses_raw_non_utf8_sam_path_like_c_path_bytes() {
 
 #[test]
 fn csp_pileup_target_chrom_uses_c_string_before_nul_like_regidx() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-pileup-target-nul-{}",
         std::process::id()
     ));
@@ -9659,7 +9673,7 @@ fn csp_pileup_target_chrom_uses_c_string_before_nul_like_regidx() {
 
 #[test]
 fn csp_pileup_final_merge_failure_removes_tmp_files_like_c_clean_path() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-pileup-merge-clean-{}",
         std::process::id()
     ));
@@ -9721,8 +9735,7 @@ fn csp_pileup_final_merge_failure_removes_tmp_files_like_c_clean_path() {
 
 #[test]
 fn csp_pileup_uses_indexed_bam_when_bai_exists() {
-    let dir =
-        std::env::temp_dir().join(format!("cellsnp-lite-rs-pileup-bam-{}", std::process::id()));
+    let dir = temp_dir().join(format!("cellsnp-lite-rs-pileup-bam-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let sam_path = dir.join("pileup.sam");
     let bam_path = dir.join("pileup.bam");
@@ -9731,16 +9744,17 @@ fn csp_pileup_uses_indexed_bam_when_bai_exists() {
         "@HD\tVN:1.6\tSO:coordinate\n@SQ\tSN:sq0\tLN:50\nr1\t0\tsq0\t8\t60\t5M\t*\t0\t0\tACGTA\tIIIII\n",
     )
     .unwrap();
-    let Ok(status) = Command::new("samtools")
+    let Ok(status) = Command::new(samtools())
         .args(["view", "-b", "-o"])
         .arg(&bam_path)
         .arg(&sam_path)
         .status()
     else {
+        skipped("samtools");
         return;
     };
     assert!(status.success());
-    let status = Command::new("samtools")
+    let status = Command::new(samtools())
         .arg("index")
         .arg(&bam_path)
         .status()
@@ -9824,7 +9838,7 @@ fn csp_pileup_uses_indexed_bam_when_bai_exists() {
 
 #[test]
 fn csp_pileup_indexed_bam_fast_path_counts_barcode_umi_tags() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-pileup-bam-tags-{}",
         std::process::id()
     ));
@@ -9843,16 +9857,17 @@ fn csp_pileup_indexed_bam_fast_path_counts_barcode_umi_tags() {
         ),
     )
     .unwrap();
-    let Ok(status) = Command::new("samtools")
+    let Ok(status) = Command::new(samtools())
         .args(["view", "-b", "-o"])
         .arg(&bam_path)
         .arg(&sam_path)
         .status()
     else {
+        skipped("samtools");
         return;
     };
     assert!(status.success());
-    let status = Command::new("samtools")
+    let status = Command::new(samtools())
         .arg("index")
         .arg(&bam_path)
         .status()
@@ -9934,8 +9949,7 @@ fn csp_pileup_indexed_bam_fast_path_counts_barcode_umi_tags() {
 
 #[test]
 fn csp_pileup_uses_bam_csi_index_like_sam_index_load() {
-    let dir =
-        std::env::temp_dir().join(format!("cellsnp-lite-rs-pileup-csi-{}", std::process::id()));
+    let dir = temp_dir().join(format!("cellsnp-lite-rs-pileup-csi-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let sam_path = dir.join("pileup.sam");
     let bam_path = dir.join("pileup.bam");
@@ -9944,16 +9958,17 @@ fn csp_pileup_uses_bam_csi_index_like_sam_index_load() {
         "@HD\tVN:1.6\tSO:coordinate\n@SQ\tSN:sq0\tLN:50\nr1\t0\tsq0\t8\t60\t5M\t*\t0\t0\tACGTA\tIIIII\n",
     )
     .unwrap();
-    let Ok(status) = Command::new("samtools")
+    let Ok(status) = Command::new(samtools())
         .args(["view", "-b", "-o"])
         .arg(&bam_path)
         .arg(&sam_path)
         .status()
     else {
+        skipped("samtools");
         return;
     };
     assert!(status.success());
-    let status = Command::new("samtools")
+    let status = Command::new(samtools())
         .args(["index", "-c"])
         .arg(&bam_path)
         .status()
@@ -10037,7 +10052,7 @@ fn csp_pileup_uses_bam_csi_index_like_sam_index_load() {
 
 #[test]
 fn csp_pileup_uses_cram_with_reference() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-pileup-cram-{}",
         std::process::id()
     ));
@@ -10055,15 +10070,16 @@ fn csp_pileup_uses_cram_with_reference() {
         "@HD\tVN:1.6\tSO:coordinate\n@SQ\tSN:sq0\tLN:50\nr1\t0\tsq0\t8\t60\t5M\t*\t0\t0\tACGTA\tIIIII\n",
     )
     .unwrap();
-    let Ok(status) = Command::new("samtools")
+    let Ok(status) = Command::new(samtools())
         .arg("faidx")
         .arg(&fasta_path)
         .status()
     else {
+        skipped("samtools");
         return;
     };
     assert!(status.success());
-    let status = Command::new("samtools")
+    let status = Command::new(samtools())
         .args(["view", "-C", "-T"])
         .arg(&fasta_path)
         .args(["-o"])
@@ -10072,7 +10088,7 @@ fn csp_pileup_uses_cram_with_reference() {
         .status()
         .unwrap();
     assert!(status.success());
-    let status = Command::new("samtools")
+    let status = Command::new(samtools())
         .arg("index")
         .arg(&cram_path)
         .status()
@@ -10163,7 +10179,7 @@ fn csp_pileup_uses_cram_with_reference() {
 
 #[test]
 fn csp_pileup_detects_cram_content_without_cram_extension_like_hts_open() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-pileup-renamed-cram-{}",
         std::process::id()
     ));
@@ -10181,15 +10197,16 @@ fn csp_pileup_detects_cram_content_without_cram_extension_like_hts_open() {
         "@HD\tVN:1.6\tSO:coordinate\n@SQ\tSN:sq0\tLN:50\nr1\t0\tsq0\t8\t60\t5M\t*\t0\t0\tACGTA\tIIIII\n",
     )
     .unwrap();
-    let Ok(status) = Command::new("samtools")
+    let Ok(status) = Command::new(samtools())
         .arg("faidx")
         .arg(&fasta_path)
         .status()
     else {
+        skipped("samtools");
         return;
     };
     assert!(status.success());
-    let status = Command::new("samtools")
+    let status = Command::new(samtools())
         .args(["view", "-C", "-T"])
         .arg(&fasta_path)
         .args(["-o"])
@@ -10198,7 +10215,7 @@ fn csp_pileup_detects_cram_content_without_cram_extension_like_hts_open() {
         .status()
         .unwrap();
     assert!(status.success());
-    let status = Command::new("samtools")
+    let status = Command::new(samtools())
         .arg("index")
         .arg(&cram_path)
         .status()
@@ -10283,7 +10300,7 @@ fn csp_pileup_detects_cram_content_without_cram_extension_like_hts_open() {
 
 #[test]
 fn cli_targets_vcf_uses_indexed_cram_chr_alias() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-target-cram-alias-{}",
         std::process::id()
     ));
@@ -10307,15 +10324,16 @@ fn cli_targets_vcf_uses_indexed_cram_chr_alias() {
         "##fileformat=VCFv4.2\n#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\n1\t10\t.\tA\tG\t.\tPASS\t.\n",
     )
     .unwrap();
-    let Ok(status) = Command::new("samtools")
+    let Ok(status) = Command::new(samtools())
         .arg("faidx")
         .arg(&fasta_path)
         .status()
     else {
+        skipped("samtools");
         return;
     };
     assert!(status.success());
-    let status = Command::new("samtools")
+    let status = Command::new(samtools())
         .args(["view", "-C", "-T"])
         .arg(&fasta_path)
         .args(["-o"])
@@ -10324,7 +10342,7 @@ fn cli_targets_vcf_uses_indexed_cram_chr_alias() {
         .status()
         .unwrap();
     assert!(status.success());
-    let status = Command::new("samtools")
+    let status = Command::new(samtools())
         .arg("index")
         .arg(&cram_path)
         .status()
@@ -10367,7 +10385,7 @@ fn cli_targets_vcf_uses_indexed_cram_chr_alias() {
 
 #[test]
 fn cli_fetch_applies_min_mapq_filter() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-minmapq-{}",
         std::process::id()
     ));
@@ -10424,8 +10442,7 @@ fn cli_fetch_applies_min_mapq_filter() {
 
 #[test]
 fn cli_fetch_applies_min_len_filter() {
-    let dir =
-        std::env::temp_dir().join(format!("cellsnp-lite-rs-cli-minlen-{}", std::process::id()));
+    let dir = temp_dir().join(format!("cellsnp-lite-rs-cli-minlen-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let sam_path = dir.join("input.sam");
     let vcf_path = dir.join("sites.vcf");
@@ -10479,7 +10496,7 @@ fn cli_fetch_applies_min_len_filter() {
 
 #[test]
 fn cli_numeric_options_follow_atoi_prefix_rules() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-atoi-options-{}",
         std::process::id()
     ));
@@ -10534,7 +10551,7 @@ fn cli_numeric_options_follow_atoi_prefix_rules() {
 
 #[test]
 fn cli_numeric_options_clamp_large_numbers() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-atoi-overflow-{}",
         std::process::id()
     ));
@@ -10590,7 +10607,7 @@ fn cli_numeric_options_clamp_large_numbers() {
 
 #[test]
 fn cli_minmaf_uses_c_locale_byte_whitespace_like_atof() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-atof-raw-space-{}",
         std::process::id()
     ));
@@ -10650,7 +10667,7 @@ fn cli_minmaf_uses_c_locale_byte_whitespace_like_atof() {
 
 #[test]
 fn cli_minmaf_accepts_inf_prefix_like_atof() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-atof-inf-{}",
         std::process::id()
     ));
@@ -10706,7 +10723,7 @@ fn cli_minmaf_accepts_inf_prefix_like_atof() {
 
 #[test]
 fn cli_minmaf_accepts_hex_float_prefix_like_atof() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-atof-hex-{}",
         std::process::id()
     ));
@@ -10762,7 +10779,7 @@ fn cli_minmaf_accepts_hex_float_prefix_like_atof() {
 
 #[test]
 fn cli_pileup_chrom_applies_min_mapq_filter() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-pileup-minmapq-{}",
         std::process::id()
     ));
@@ -10815,7 +10832,7 @@ fn cli_pileup_chrom_applies_min_mapq_filter() {
 
 #[test]
 fn cli_accepts_attached_short_option_arguments_like_getopt() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-attached-short-{}",
         std::process::id()
     ));
@@ -10855,7 +10872,7 @@ fn cli_accepts_attached_short_option_arguments_like_getopt() {
 
 #[test]
 fn cli_accepts_equals_long_option_arguments_like_getopt_long() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-long-equals-{}",
         std::process::id()
     ));
@@ -10891,7 +10908,7 @@ fn cli_accepts_equals_long_option_arguments_like_getopt_long() {
 
 #[test]
 fn cli_main_preserves_raw_non_ascii_argv_bytes_like_c_main() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-main-raw-argv-{}",
         std::process::id()
     ));
@@ -10931,7 +10948,7 @@ fn cli_rejects_raw_non_ascii_short_option_without_panicking_like_getopt() {
 
 #[test]
 fn cli_accepts_unambiguous_long_option_abbreviations_like_getopt_long() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-long-abbrev-{}",
         std::process::id()
     ));
@@ -10975,7 +10992,7 @@ fn cli_rejects_ambiguous_long_option_abbreviations_like_getopt_long() {
 
 #[test]
 fn cli_pileup_chrom_applies_min_len_filter() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-pileup-minlen-{}",
         std::process::id()
     ));
@@ -11028,7 +11045,7 @@ fn cli_pileup_chrom_applies_min_len_filter() {
 
 #[test]
 fn cli_fetch_suppresses_duplicate_umi_per_barcode() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-dup-umi-{}",
         std::process::id()
     ));
@@ -11086,7 +11103,7 @@ fn cli_fetch_suppresses_duplicate_umi_per_barcode() {
 
 #[test]
 fn cli_fetch_accepts_bgzf_barcode_file_like_hts_readlines() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-bgzf-barcodes-{}",
         std::process::id()
     ));
@@ -11139,7 +11156,7 @@ fn cli_fetch_accepts_bgzf_barcode_file_like_hts_readlines() {
 
 #[test]
 fn cli_fetch_accepts_inline_barcode_list_like_hts_readlines() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-inline-barcodes-{}",
         std::process::id()
     ));
@@ -11185,7 +11202,7 @@ fn cli_fetch_accepts_inline_barcode_list_like_hts_readlines() {
 
 #[test]
 fn cli_fetch_default_excludes_duplicate_without_umi() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-default-noumi-{}",
         std::process::id()
     ));
@@ -11240,7 +11257,7 @@ fn cli_fetch_default_excludes_duplicate_without_umi() {
 
 #[test]
 fn cli_fetch_default_allows_duplicate_with_umi() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-default-umi-{}",
         std::process::id()
     ));
@@ -11293,7 +11310,7 @@ fn cli_fetch_default_allows_duplicate_with_umi() {
 
 #[test]
 fn cli_fetch_counts_ambiguous_read_base_as_other() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-ambiguous-base-{}",
         std::process::id()
     ));
@@ -11347,7 +11364,7 @@ fn cli_fetch_counts_ambiguous_read_base_as_other() {
 
 #[test]
 fn cli_targets_pileup_counts_ambiguous_read_base_as_other() {
-    let dir = std::env::temp_dir().join(format!(
+    let dir = temp_dir().join(format!(
         "cellsnp-lite-rs-cli-target-ambiguous-base-{}",
         std::process::id()
     ));
@@ -11865,9 +11882,45 @@ fn thpool_runs_all_jobs_in_parallel_and_survives_panics() {
     assert_eq!(sum.load(Ordering::SeqCst), 16);
 }
 
+/// The samtools for tests that need files made by it.
+fn samtools() -> &'static str {
+    static PATH: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    PATH.get_or_init(|| {
+        let local = "/usr/local/bin/samtools";
+        std::env::var("SAMTOOLS").unwrap_or_else(|_| {
+            let found = std::path::Path::new(local).exists();
+            if found { local } else { "samtools" }.to_owned()
+        })
+    })
+}
+
+fn skipped(what: &str) {
+    eprintln!("test skipped: {what} is missing or does not work");
+}
+
+/// A directory for the files of this run. Those of earlier runs are deleted.
+fn temp_dir() -> PathBuf {
+    static DIR: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+    DIR.get_or_init(|| {
+        let root = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("translation");
+        for old in std::fs::read_dir(&root).into_iter().flatten().flatten() {
+            let age = old.metadata().and_then(|m| m.modified());
+            let age = age.ok().and_then(|t| t.elapsed().ok());
+            // Others may be in use.
+            if age.is_some_and(|a| a.as_secs() > 600) {
+                let _ = std::fs::remove_dir_all(old.path());
+            }
+        }
+        let dir = root.join(std::process::id().to_string());
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    })
+    .clone()
+}
+
 /// An empty directory for one test.
 fn fresh_dir(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("cellsnp-lite-rs-{name}-{}", std::process::id()));
+    let dir = temp_dir().join(format!("cellsnp-lite-rs-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -12162,6 +12215,9 @@ fn unusual_fasta_indexes_are_accepted() {
     std::fs::write(&fasta, ">c1\nTTACGTACGT\n").unwrap();
     std::fs::write(&fai, "c1\t8\t5\t10\t11\n").unwrap();
     sites(1);
+    // An index that was not finished.
+    std::fs::write(&fai, "").unwrap();
+    sites(1);
     // Lines longer than the buffer, without an index.
     std::fs::rename(&fai, dir.join("old.fai")).unwrap();
     let long = "ACGTTGCA".repeat(50_000);
@@ -12357,7 +12413,7 @@ fn corrupt_long_cigar_tag_is_an_error() {
 /// used, so it must not overrule the file that the header names.
 #[test]
 fn cram_uses_the_reference_that_its_header_names() {
-    let samtools = "/usr/local/bin/samtools";
+    let samtools = samtools();
     let dir = fresh_dir("cram-ur");
     let seq = |k: usize| -> String {
         (0..4000usize)
@@ -12397,6 +12453,7 @@ fn cram_uses_the_reference_that_its_header_names() {
             .env("REF_PATH", "/nonexistent")
             .status();
         if !made.is_ok_and(|s| s.success()) {
+            skipped("samtools");
             return;
         }
         assert!(Command::new(samtools)
@@ -12536,7 +12593,7 @@ fn positions_with_too_many_digits_are_errors() {
 /// also if `-f` has the right one, which is used if there is no `UR` file.
 #[test]
 fn cram_reference_does_not_depend_on_reading_order() {
-    let samtools = "/usr/local/bin/samtools";
+    let samtools = samtools();
     let dir = fresh_dir("cram-order");
     let mut x = 7u32;
     let mut random = |n: usize| -> String {
@@ -12583,6 +12640,7 @@ fn cram_reference_does_not_depend_on_reading_order() {
         .env("REF_PATH", "/nonexistent")
         .status();
     if !made.is_ok_and(|s| s.success()) {
+        skipped("samtools");
         return;
     }
     let index = Command::new(samtools).arg("index").arg(&cram).status();
@@ -12643,4 +12701,278 @@ fn long_cigars_in_sam_tags_are_used() {
         assert_eq!(run("4S7N", aux), (0, String::new()), "{aux}");
     }
     assert_eq!(run("4S7N", "\tCG:B:I,32,50,48").0, 1);
+}
+
+/// Old versions of `samtools cat` leave end markers in the middle of the file.
+#[test]
+fn joined_cram_files_are_read_beyond_the_join() {
+    let samtools = samtools();
+    let dir = fresh_dir("cram-cat");
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data");
+    let sam = std::fs::read_to_string(data.join("names.sam")).unwrap();
+    let (header, reads): (Vec<&str>, Vec<&str>) = sam.lines().partition(|l| l.starts_with('@'));
+    let half = reads.len() / 2;
+    let path = |name: &str| dir.join(name).to_str().unwrap().to_owned();
+    let call = |args: &[&str]| {
+        let done = Command::new(samtools).args(args).status();
+        done.is_ok_and(|s| s.success())
+    };
+    let fasta = data.join("names.fa");
+    let fasta = fasta.to_str().unwrap();
+    for (name, part) in [("a", &reads[..half]), ("b", &reads[half..])] {
+        let text = [&header[..], part].concat().join("\n") + "\n";
+        let (sam, cram) = (path(&format!("{name}.sam")), path(&format!("{name}.cram")));
+        std::fs::write(&sam, text).unwrap();
+        if !call(&["view", "-C", "-T", fasta, "-o", &cram, &sam]) {
+            skipped("samtools");
+            return;
+        }
+    }
+    let joined = path("joined.cram");
+    assert!(call(&[
+        "cat",
+        "-o",
+        &joined,
+        &path("a.cram"),
+        &path("b.cram")
+    ]));
+    assert!(call(&["index", &joined]));
+    let run = |input: &str| {
+        let out = path("out");
+        let mut argv = vec!["cellsnp-lite", "-s", input, "-O", &out, "-f", fasta];
+        argv.extend(["--cellTAG", "None", "--UMItag", "None", "--minCOUNT", "1"]);
+        argv.extend(["--chrom", "c1"]);
+        let argv: Vec<String> = argv.into_iter().map(str::to_owned).collect();
+        assert_eq!(cellsnp_main(argv.len() as i32, &argv), 0);
+        std::fs::read_to_string(dir.join("out/cellSNP.base.vcf")).unwrap()
+    };
+    let want = run(data.join("names.sam").to_str().unwrap());
+    assert!(want.lines().count() > 20);
+    assert_eq!(run(&joined), want);
+}
+
+/// Two sorted files joined with `samtools cat` are not sorted, but can be indexed.
+#[test]
+fn fetch_finds_all_reads_of_an_unsorted_cram() {
+    // With one slice in each part, the index does not look unsorted.
+    for (i, slices) in ["50", "10000", "20,slices_per_container=3"]
+        .iter()
+        .enumerate()
+    {
+        check_unsorted_cram(i, slices);
+    }
+}
+
+fn check_unsorted_cram(i: usize, slices: &str) {
+    let samtools = samtools();
+    let dir = fresh_dir(&format!("cram-unsorted-{i}"));
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data");
+    let path = |name: &str| dir.join(name).to_str().unwrap().to_owned();
+    let call = |args: &[&str]| {
+        let done = Command::new(samtools).args(args).status();
+        done.is_ok_and(|s| s.success())
+    };
+    let fasta = data.join("names.fa");
+    let fasta = fasta.to_str().unwrap();
+    let sam = data.join("names.sam");
+    let (one, two) = (path("one.cram"), path("two.cram"));
+    let format = &format!("cram,seqs_per_slice={slices}");
+    let view = [
+        "view",
+        "-O",
+        format,
+        "-T",
+        fasta,
+        "-o",
+        &one,
+        sam.to_str().unwrap(),
+    ];
+    if !call(&view) {
+        skipped("samtools");
+        return;
+    }
+    assert!(call(&["cat", "-o", &two, &one, &one]));
+    // samtools 1.21 has no index for such a file.
+    if !(call(&["index", &one]) && call(&["index", &two])) {
+        skipped("a samtools that can index unsorted CRAM files");
+        return;
+    }
+    let text = std::fs::read_to_string(&sam).unwrap();
+    let mut chroms: Vec<&str> = text
+        .lines()
+        .filter(|l| !l.starts_with('@'))
+        .filter_map(|l| l.split('\t').nth(2))
+        .collect();
+    chroms.dedup();
+    let mut vcf =
+        "##fileformat=VCFv4.2\n#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\n".to_owned();
+    for chrom in chroms.iter().filter(|c| **c != "*") {
+        for pos in 1..300 {
+            vcf += &format!("{chrom}\t{pos}\t.\tA\tC\t.\t.\t.\n");
+        }
+    }
+    let list = path("snps.vcf");
+    std::fs::write(&list, vcf).unwrap();
+    let depth = |input: &str| -> usize {
+        let out = path("out");
+        let mut argv = vec!["cellsnp-lite", "-s", input, "-O", &out, "-f", fasta];
+        argv.extend(["--cellTAG", "None", "--UMItag", "None", "--minCOUNT", "1"]);
+        argv.extend(["-R", &list]);
+        let argv: Vec<String> = argv.into_iter().map(str::to_owned).collect();
+        assert_eq!(cellsnp_main(argv.len() as i32, &argv), 0);
+        let vcf = std::fs::read_to_string(dir.join("out/cellSNP.base.vcf")).unwrap();
+        let sites = vcf.lines().filter_map(|l| l.split_once(";DP="));
+        sites
+            .map(|(_, rest)| rest.split(';').next().unwrap().parse::<usize>().unwrap())
+            .sum()
+    };
+    let want = 2 * depth(&one);
+    assert!(want > 100);
+    assert_eq!(depth(&two), want);
+}
+
+/// The list may be an output of an earlier run, in the same directory. This also
+/// compares `--allContigs` with a list of all chromosomes.
+#[test]
+fn an_output_file_can_be_the_snp_list_of_the_next_run() {
+    let dir = fresh_dir("list-is-output");
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data");
+    let cram = data.join("mixed.cram");
+    let sam = std::fs::read_to_string(data.join("mixed.sam")).unwrap();
+    let names: Vec<&str> = sam
+        .lines()
+        .filter(|l| l.starts_with("@SQ"))
+        .filter_map(|l| l.split('\t').find_map(|f| f.strip_prefix("SN:")))
+        .collect();
+    let out = dir.join("out");
+    let base = out.join("cellSNP.base.vcf");
+    let run = |args: &[&str]| {
+        let mut argv = vec!["cellsnp-lite", "-s", cram.to_str().unwrap()];
+        let fasta = data.join("mixed.fa");
+        argv.extend(["-f", fasta.to_str().unwrap(), "-O", out.to_str().unwrap()]);
+        argv.extend(["--cellTAG", "None", "--UMItag", "None", "--minCOUNT", "1"]);
+        argv.extend(args);
+        let argv: Vec<String> = argv.into_iter().map(str::to_owned).collect();
+        assert_eq!(cellsnp_main(argv.len() as i32, &argv), 0, "{args:?}");
+        let vcf = std::fs::read_to_string(&base).unwrap();
+        let sites = vcf.lines().filter(|l| !l.starts_with('#'));
+        sites.map(str::to_owned).collect::<Vec<_>>()
+    };
+    let want = run(&["--chrom", &names.join(",")]);
+    assert!(want.len() > 20);
+    assert_eq!(run(&["--allContigs"]), want);
+    assert!(!run(&["-R", base.to_str().unwrap()]).is_empty());
+}
+
+/// samtools ends the slices in the index where the FASTA sequence ends, but the
+/// reads go on, and more slices can follow.
+#[test]
+fn short_fasta_does_not_hide_reads_of_an_indexed_cram() {
+    let dir = fresh_dir("cram-short-fasta");
+    let path = |name: &str| dir.join(name).to_str().unwrap().to_owned();
+    let mut x = 11u32;
+    let mut random = |n: u32| {
+        x = x.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        (x >> 16) % n
+    };
+    let seq: String = (0..5000)
+        .map(|_| char::from(b"ACGT"[random(4) as usize]))
+        .collect();
+    let mut starts: Vec<usize> = (0..300).map(|_| random(4900) as usize).collect();
+    starts.sort_unstable();
+    let mut sam = "@HD\tVN:1.6\tSO:coordinate\n@SQ\tSN:c1\tLN:5000\n".to_owned();
+    for (i, &p) in starts.iter().enumerate() {
+        let (bases, quals) = (&seq[p..p + 100], "I".repeat(100));
+        sam += &format!(
+            "r{i}\t0\tc1\t{}\t60\t100M\t*\t0\t0\t{bases}\t{quals}\n",
+            p + 1
+        );
+    }
+    let (sam_path, cram, fasta) = (path("x.sam"), path("x.cram"), path("ref.fa"));
+    std::fs::write(&sam_path, sam).unwrap();
+    std::fs::write(&fasta, format!(">c1\n{}\n", &seq[..4000])).unwrap();
+    let call = |args: &[&str]| {
+        let done = Command::new(samtools()).args(args).status();
+        done.is_ok_and(|s| s.success())
+    };
+    let format = "cram,seqs_per_slice=20";
+    let view = ["view", "-O", format, "-T", &fasta, "-o", &cram, &sam_path];
+    if !(call(&view) && call(&["index", &cram])) {
+        skipped("samtools");
+        return;
+    }
+    let mut vcf =
+        "##fileformat=VCFv4.2\n#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\n".to_owned();
+    for pos in (1..5000).step_by(10) {
+        vcf += &format!("c1\t{pos}\t.\tA\tC\t.\t.\t.\n");
+    }
+    let list = path("snps.vcf");
+    std::fs::write(&list, vcf).unwrap();
+    let run = |input: &str| {
+        let out = path("out");
+        let mut argv = vec!["cellsnp-lite", "-s", input, "-O", &out, "-f", &fasta];
+        argv.extend(["--cellTAG", "None", "--UMItag", "None", "--minCOUNT", "1"]);
+        argv.extend(["-R", &list]);
+        let argv: Vec<String> = argv.into_iter().map(str::to_owned).collect();
+        assert_eq!(cellsnp_main(argv.len() as i32, &argv), 0);
+        std::fs::read_to_string(dir.join("out/cellSNP.base.vcf")).unwrap()
+    };
+    let want = run(&sam_path);
+    assert!(want.lines().count() > 300);
+    assert_eq!(run(&cram), want);
+}
+
+const TAGGED_READS: &str = "@HD\tVN:1.6\tSO:coordinate\n@SQ\tSN:c1\tLN:1000\n\
+    r1\t0\tc1\t101\t60\t10M\t*\t0\t0\tACGTACGTAC\tIIIIIIIIII\tNH:i:300\tXA:i:-300\tCB:Z:AA\tUB:Z:C\n\
+    r2\t0\tc1\t103\t60\t10M\t*\t0\t0\tGTACGTACGT\tIIIIIIIIII\tNH:i:3\tXA:i:70000\tCB:Z:CC\tUB:Z:G\n\
+    r3\t4\t*\t0\t0\t*\t*\t0\t0\tACGT\tIIII\tCB:Z:AA\n";
+
+/// Runs the program itself, with a limit of open files, on cells `AA` and `CC`.
+#[cfg(unix)]
+fn run_tagged(dir: &std::path::Path, input: &str, limit: u32, threads: &str) -> String {
+    let (barcodes, out) = (dir.join("barcodes"), dir.join("out"));
+    std::fs::write(&barcodes, "AA\nCC\n").unwrap();
+    let _ = std::fs::remove_dir_all(&out);
+    let done = Command::new("sh")
+        .arg("-c")
+        .arg(format!("ulimit -n {limit} && exec \"$@\""))
+        .arg("sh")
+        .arg(env!("CARGO_BIN_EXE_cellsnp-lite"))
+        .args(["-s", input, "-b", barcodes.to_str().unwrap()])
+        .args(["-O", out.to_str().unwrap(), "-p", threads, "--genotype"])
+        .args([
+            "--chrom",
+            "c1,c1,c1,c1,c1,c1",
+            "--minCOUNT",
+            "1",
+            "--minLEN",
+            "1",
+        ])
+        .output()
+        .unwrap();
+    let messages = String::from_utf8_lossy(&done.stderr);
+    assert!(done.status.success(), "{messages}");
+    assert_eq!(messages.contains("re-try"), limit < 20, "{messages}");
+    std::fs::read_to_string(out.join("cellSNP.cells.vcf")).unwrap()
+}
+
+/// With too many open files, the program tries again with fewer threads.
+#[cfg(unix)]
+#[test]
+fn too_many_open_files_and_tags_of_all_sizes_do_not_change_the_result() {
+    let dir = fresh_dir("open-files");
+    let path = |name: &str| dir.join(name).to_str().unwrap().to_owned();
+    let (sam, bam) = (path("in.sam"), path("in.bam"));
+    std::fs::write(&sam, TAGGED_READS).unwrap();
+    let want = run_tagged(&dir, &sam, 200, "6");
+    let sites = want.lines().filter(|l| !l.starts_with('#')).count();
+    assert_eq!(sites, 6 * 12);
+    assert_eq!(run_tagged(&dir, &sam, 14, "6"), want);
+    let view = ["view", "-b", "-o", &bam, &sam];
+    let made = Command::new(samtools()).args(view).status();
+    if !made.is_ok_and(|s| s.success()) {
+        skipped("samtools");
+        return;
+    }
+    assert_eq!(run_tagged(&dir, &bam, 200, "1"), want);
 }

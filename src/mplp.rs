@@ -104,7 +104,13 @@ impl map_ug_t {
         self.0.is_empty()
     }
     pub fn clear(&mut self) {
-        self.0.clear();
+        // Clearing takes time in proportion to the capacity, so a table that a
+        // very deep position left behind would slow down all later ones.
+        if self.0.capacity() > 1024 && self.0.len() < self.0.capacity() / 16 {
+            self.0 = HashSet::default();
+        } else {
+            self.0.clear();
+        }
     }
     /// All UMIs in sorted order.
     pub fn sorted(&self) -> Vec<Vec<u8>> {
@@ -696,9 +702,6 @@ fn stat(mplp: &mut csp_mplp_t, gs: &global_settings, slots: &[usize]) -> i32 {
     mplp.ad = mplp.bc[aidx];
     mplp.dp = depth(&mplp.bc);
     mplp.oth = mplp.tc.saturating_sub(mplp.dp);
-    if gs.is_genotype && mplp.qvecs.is_empty() {
-        mplp.qvecs.resize(256, None);
-    }
     for &slot in slots {
         let plp = &mut mplp.hsg.plps[slot];
         plp.ad = plp.bc[aidx];
@@ -866,4 +869,22 @@ pub(crate) fn to_mtx_touched(
         );
     }
     finish_mtx([fs_ad, fs_dp, fs_oth])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn umi_set_gives_back_a_large_table() {
+        let mut set = map_ug_t::default();
+        for i in 0..50_000 {
+            assert!(set.insert(&format!("{i}")));
+        }
+        set.clear();
+        assert!(set.is_empty() && set.insert("ACGT") && !set.insert("ACGT"));
+        set.clear();
+        assert!(set.0.capacity() <= 1024);
+        assert!(set.insert("ACGT"));
+    }
 }

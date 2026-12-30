@@ -14,9 +14,11 @@ use md5::{Digest, Md5};
 use super::faidx::Faidx;
 use super::{bad_data, is_emfile};
 
-/// Sequence is loaded in steps of at least and at most this many bases.
-const MIN_WINDOW: usize = 1 << 16;
+/// Slices are checked in steps of at most this many bases.
 const MAX_WINDOW: usize = 1 << 24;
+
+/// Size of the pieces that are kept for slices that are not checked.
+const PAGE: u64 = 1 << 13;
 
 /// An open FASTA file and the MD5 sums of its sequences, as far as known.
 struct Fasta {
@@ -228,9 +230,21 @@ impl Fasta {
     }
 }
 
-/// The part of the reference that is in memory.
+struct Page {
+    seq: Vec<u8>,
+    /// Time of the last use.
+    used: u64,
+}
+
+/// The parts of the reference that are in memory: a window with the bases of the
+/// slice that was checked last, and pages for everything else, as the exons of a
+/// read can be far apart.
 pub(crate) struct RefWindow {
     files: Arc<RefFiles>,
+    /// By reference and number.
+    pages: HashMap<(i32, u64), Page>,
+    max_pages: usize,
+    time: u64,
     tid: i32,
     beg: u64,
     /// Bases asked for; `seq` is shorter at the end of a sequence.
@@ -239,9 +253,12 @@ pub(crate) struct RefWindow {
 }
 
 impl RefWindow {
-    pub(crate) fn new(files: Arc<RefFiles>) -> Self {
+    pub(crate) fn new(files: Arc<RefFiles>, max_pages: usize) -> Self {
         Self {
             files,
+            pages: HashMap::new(),
+            max_pages,
+            time: 0,
             tid: -1,
             beg: 0,
             len: 0,
@@ -264,6 +281,29 @@ impl RefWindow {
         tid == self.tid && pos >= self.beg && pos - self.beg < self.len as u64
     }
 
+    fn page(&mut self, tid: i32, number: u64) -> io::Result<&[u8]> {
+        self.time += 1;
+        let key = (tid, number);
+        if !self.pages.contains_key(&key) {
+            let mut seq = Vec::with_capacity(PAGE as usize);
+            if self.pages.len() >= self.max_pages {
+                let oldest = self.pages.iter().min_by_key(|p| p.1.used);
+                if let Some(page) = oldest.map(|p| *p.0).and_then(|k| self.pages.remove(&k)) {
+                    seq = page.seq;
+                    seq.clear();
+                }
+            }
+            let beg = number.saturating_mul(PAGE);
+            self.files.read(tid, beg, PAGE as usize, &mut seq)?;
+            self.pages.insert(key, Page { seq, used: 0 });
+        }
+        let time = self.time;
+        Ok(self.pages.get_mut(&key).map_or(&[], |page| {
+            page.used = time;
+            &page.seq
+        }))
+    }
+
     /// Appends `len` bases from 0-based `pos`, `N` beyond the sequence end.
     pub(crate) fn append(
         &mut self,
@@ -273,12 +313,15 @@ impl RefWindow {
         out: &mut Vec<u8>,
     ) -> io::Result<()> {
         while len > 0 {
-            if !self.holds(tid, pos) {
-                self.load(tid, pos, len.clamp(MIN_WINDOW, MAX_WINDOW))?;
-            }
-            let from = (pos - self.beg) as usize;
-            let n = len.min(self.len - from);
-            let have = self.seq.get(from..).unwrap_or_default();
+            let (have, n) = if self.holds(tid, pos) {
+                let from = (pos - self.beg) as usize;
+                let have = self.seq.get(from..).unwrap_or_default();
+                (have, len.min(self.len - from))
+            } else {
+                let from = (pos % PAGE) as usize;
+                let have = self.page(tid, pos / PAGE)?.get(from..).unwrap_or_default();
+                (have, len.min(PAGE as usize - from))
+            };
             let have = &have[..n.min(have.len())];
             out.extend_from_slice(have);
             out.resize(out.len() + n - have.len(), b'N');

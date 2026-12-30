@@ -152,7 +152,7 @@ fn read_bam_header(r: &mut BgzfReader) -> io::Result<Header> {
     Ok(header)
 }
 
-/// Looks for `<file>.csi`, `<stem>.csi`, `<file>.bai` and `<stem>.bai`.
+/// Warns if a BGZF file has no end marker.
 fn warn_if_cut(path: &Path) -> io::Result<()> {
     if !BgzfReader::has_eof_marker(path)? {
         eprintln!(
@@ -163,6 +163,7 @@ fn warn_if_cut(path: &Path) -> io::Result<()> {
     Ok(())
 }
 
+/// Looks for `<file>.csi`, `<stem>.csi`, `<file>.bai` and `<stem>.bai`.
 fn load_bam_index(path: &Path, nref: usize) -> io::Result<Option<Index>> {
     for ext in ["csi", "bai"] {
         for p in [
@@ -229,6 +230,19 @@ impl AlnMeta {
             Format::Cram(meta) => meta.is_indexed(),
             Format::Sam => false,
         }
+    }
+
+    /// Adds the name of the file to an error.
+    pub(crate) fn explain(&self, e: io::Error) -> io::Error {
+        // `run` looks at the error number.
+        if super::is_emfile(&e) {
+            return e;
+        }
+        io::Error::new(e.kind(), format!("{}: {e}", self.path.display()))
+    }
+
+    pub(crate) fn is_sam(&self) -> bool {
+        matches!(self.format, Format::Sam)
     }
 
     /// Fails if the index of a BAM file does not know the reference `tid`.
@@ -305,7 +319,9 @@ impl AlnReader {
                 Source::Bam(Box::new(BgzfReader::new(File::open(&meta.path)?, cache)))
             }
             Format::Sam => Source::Sam(None),
-            Format::Cram(meta) => Source::Cram(Box::new(CramReader::open(meta.clone())?)),
+            Format::Cram(meta) => {
+                Source::Cram(Box::new(CramReader::open(meta.clone(), 4 * cache)?))
+            }
         };
         Ok(Self {
             meta,

@@ -55,11 +55,11 @@ const CPAD: u32 = 6;
 #[derive(Clone, Copy, Default)]
 pub(crate) struct Cur<'a>(pub(crate) &'a [u8]);
 
-/// A block as it is stored.
 /// Numbers of compression methods that are decoded here, not by noodles.
 const FQZCOMP: u8 = 7;
 const RANS_4X8: u8 = 4;
 
+/// A block as it is stored.
 struct Block<'a> {
     method: u8,
     content_type: u8,
@@ -828,6 +828,9 @@ impl<'a> Slice<'a> {
             if b.method == FQZCOMP && b.size > 0 {
                 // noodles writes a wrong size to the block; HTSlib ignores it.
                 b.size = Cur(b.data).uint7()?;
+                if b.size > MAX_BLOCK {
+                    return Err(bad_data("CRAM block is too large"));
+                }
             }
             let data = if i > 0 && b.content_type == 4 && skip.contains(&b.id) {
                 Some(Cow::Borrowed(&[][..]))
@@ -1220,10 +1223,10 @@ impl Decoder<'_> {
             mate = Some(size(need(&s.mate_distance)?.int(src)?)?);
         }
         self.aux.clear();
+        self.tags()?;
         if let Some(id) = usize::try_from(group).ok().and_then(|g| read_groups.get(g)) {
             self.aux.push((*b"RG", b'Z', id.clone()));
         }
-        self.tags()?;
         self.cigar.clear();
         self.seq.clear();
         self.qual.clear();
@@ -1278,7 +1281,7 @@ impl Decoder<'_> {
                 Err(bad_data("invalid tag list in CRAM"))
             };
         };
-        for &[a, b, ty] in list {
+        for (i, &[a, b, ty]) in list.iter().enumerate() {
             let key = i32::from(a) << 16 | i32::from(b) << 8 | i32::from(ty);
             let enc = self
                 .comp
@@ -1288,7 +1291,11 @@ impl Decoder<'_> {
             self.budget.spend(16)?;
             self.scratch.clear();
             enc.array(&mut self.src, &mut self.budget, &mut self.scratch)?;
-            // Only strings and long CIGARs are of interest.
+            // Only strings and long CIGARs are of interest, and of tags with the
+            // same name, which are not valid, the first.
+            if matches!(ty, b'Z' | b'H') && list[..i].iter().any(|t| t[..2] == [a, b]) {
+                continue;
+            }
             if ty == b'Z' || ty == b'H' || (ty == b'B' && [a, b] == *b"CG") {
                 self.aux.push(([a, b], ty, self.scratch.clone()));
             } else if [a, b] == *b"CG" {

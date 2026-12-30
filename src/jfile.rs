@@ -41,9 +41,9 @@ pub struct jfile_t {
     pub io: Io,
     #[doc(hidden)]
     pub failed: bool,
-    /// The last open failed because of too many open files.
+    /// Why the last open failed.
     #[doc(hidden)]
-    pub emfile: bool,
+    pub error: Option<io::Error>,
 }
 
 impl std::fmt::Debug for jfile_t {
@@ -174,6 +174,13 @@ fn open_io(p: &jfile_t, fm: &str) -> io::Result<Io> {
 }
 
 /// Returns 1 on success, 0 if the file is open already and -1 on failure.
+/// The reason why the last open failed, as the end of a message.
+pub(crate) fn open_error(f: &jfile_t) -> String {
+    f.error
+        .as_ref()
+        .map_or_else(String::new, |e| format!(": {e}"))
+}
+
 pub fn jf_open(p: &mut jfile_t, mode: Option<&str>) -> i32 {
     if p.is_open {
         return 0;
@@ -185,11 +192,11 @@ pub fn jf_open(p: &mut jfile_t, mode: Option<&str>) -> i32 {
             p.io = io;
             p.is_open = true;
             p.failed = false;
-            p.emfile = false;
+            p.error = None;
             1
         }
         Err(e) => {
-            p.emfile = crate::aln::is_emfile(&e);
+            p.error = Some(e);
             -1
         }
     }

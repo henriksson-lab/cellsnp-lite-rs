@@ -88,7 +88,10 @@ impl Src<'_> {
             if next == 0 {
                 return Ok(());
             }
-            if symbol.checked_add(1) == Some(next) {
+            if next <= symbol {
+                return Err(corrupt());
+            }
+            if next == symbol + 1 {
                 run = self.byte()?;
             }
             symbol = next;

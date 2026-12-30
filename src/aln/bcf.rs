@@ -37,34 +37,57 @@ fn read_u32(src: &mut impl Read) -> io::Result<u32> {
 }
 
 /// The value of `key` in the `<...>` part of a header line, from after the `<`.
-/// Blanks around keys and values are ignored, as in HTSlib.
+///
+/// As in HTSlib, blanks around keys and values are ignored, keys may have any
+/// case, only a value that starts with a quote is quoted, and other values may
+/// have pairs of `<` and `>`.
 fn field<'a>(line: &'a [u8], key: &[u8]) -> Option<&'a [u8]> {
-    let mut quoted = false;
-    let mut start = 0;
-    for i in 0..=line.len() {
-        let end = matches!(line.get(i), None | Some(b'>')) && !quoted;
-        match line.get(i) {
-            Some(b'"') if i == 0 || line[i - 1] != b'\\' => quoted = !quoted,
-            Some(b'"') => {}
-            Some(b',') if !quoted => {}
-            _ if end || i == line.len() => {}
-            _ => continue,
+    let mut rest = line;
+    loop {
+        let eq = rest.iter().position(|b| b",>=".contains(b))?;
+        let (name, after) = rest.split_at(eq);
+        let mut end = 0;
+        if after[0] == b'=' {
+            let value = after[1..].trim_ascii_start();
+            end = value_len(value);
+            if name.trim_ascii().eq_ignore_ascii_case(key) {
+                return Some(value[..end].trim_ascii_end());
+            }
+            rest = value;
+        } else {
+            rest = after;
         }
-        if line.get(i) == Some(&b'"') {
-            continue;
+        // Go on after the next comma.
+        match rest[end..].iter().position(|b| b",>".contains(b)) {
+            Some(n) if rest[end + n] == b',' => rest = &rest[end + n + 1..],
+            _ => return None,
         }
-        let mut parts = line[start..i].splitn(2, |&b| b == b'=');
-        if let (Some(k), Some(v)) = (parts.next(), parts.next()) {
-            if k.trim_ascii() == key {
-                return Some(v.trim_ascii());
+    }
+}
+
+/// The length of a value, including its quotes.
+fn value_len(value: &[u8]) -> usize {
+    if value.first() == Some(&b'"') {
+        let mut escaped = false;
+        for (i, &b) in value.iter().enumerate().skip(1) {
+            match b {
+                b'"' if !escaped => return i + 1,
+                b'\\' => escaped = !escaped,
+                _ => escaped = false,
             }
         }
-        if end {
-            break;
-        }
-        start = i + 1;
+        return value.len();
     }
-    None
+    let mut depth = 0usize;
+    for (i, &b) in value.iter().enumerate() {
+        match b {
+            b'<' => depth += 1,
+            b'>' | b',' if depth == 0 => return i,
+            b'>' => depth -= 1,
+            _ => {}
+        }
+    }
+    value.len()
 }
 
 fn parse_contigs(text: &[u8]) -> io::Result<Vec<Option<Vec<u8>>>> {
@@ -82,6 +105,8 @@ fn parse_contigs(text: &[u8]) -> io::Result<Vec<Option<Vec<u8>>>> {
             continue;
         }
         let idx = match field(line, b"IDX") {
+            // As in HTSlib.
+            Some(b"") => 0,
             Some(v) => std::str::from_utf8(v)
                 .ok()
                 .and_then(|v| v.parse::<usize>().ok())
@@ -190,5 +215,32 @@ impl<R: BufRead> BcfSites<R> {
             pos: i64::from(int(4)),
             alleles,
         }))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::field;
+
+    #[test]
+    fn header_fields_are_split_like_in_htslib() {
+        for (line, id, idx) in [
+            (r#"ID=c,IDX=1>"#, "c", Some("1")),
+            (r#" length=3 , id = c , IDX=1 >"#, "c", Some("1")),
+            (r#"URL=<ftp://a,ID=x>,ID=c,IDX=1>"#, "c", Some("1")),
+            (r#"path="D:\ref\\",ID=c,IDX=1>"#, "c", Some("1")),
+            (r#"d="a\",ID=x",ID=c>,IDX=1"#, "c", None),
+            (r#"assembly=5"x,ID=c,IDX=1>"#, "c", Some("1")),
+            (r#"d="ID=x>",ID=c,x=a=b,IDX=1>"#, "c", Some("1")),
+            (r#"foo,ID="c,d",IDX=1>"#, "\"c,d\"", Some("1")),
+            (r#"ID=c,d="open,IDX=1>"#, "c", None),
+        ] {
+            let get = |key: &str| field(line.as_bytes(), key.as_bytes());
+            assert_eq!(get("ID"), Some(id.as_bytes()), "{line}");
+            assert_eq!(get("IDX"), idx.map(str::as_bytes), "{line}");
+        }
+        for line in ["", ">", "ID", "ID>", ",", "x=1", "x=<", "x=\""] {
+            assert_eq!(field(line.as_bytes(), b"ID"), None, "{line}");
+        }
     }
 }

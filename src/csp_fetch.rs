@@ -62,6 +62,7 @@ pub(crate) fn fetch_snp_with(
             Ok(0) => {}
             Ok(_) => return Err(Failure::Other),
             Err(e) => {
+                let e = reader.meta().explain(e);
                 eprintln!("[E::fetch_snp] failed to read input file No.{}: {e}", i + 1);
                 return Err(Failure::io(&e));
             }
@@ -119,8 +120,8 @@ pub fn csp_fetch_core(args: &mut thread_data) -> usize {
                 .map_err(|e| {
                     eprintln!(
                         "[E::csp_fetch_core] failed to pileup snp ({}:{})",
-                        snp.chr.as_deref().unwrap_or("."),
-                        snp.pos + 1
+                        crate::shown(snp.chr.as_deref().unwrap_or(".")),
+                        snp.pos.saturating_add(1)
                     );
                     e
                 })?;

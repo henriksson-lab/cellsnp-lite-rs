@@ -33,36 +33,64 @@ pub(crate) struct Faidx {
 }
 
 impl Faidx {
-    /// Opens a FASTA file, creating the `.fai` index when there is none.
+    /// Opens a FASTA file, creating the `.fai` index, and for bgzipped files also
+    /// the `.gzi` index, when there is none.
     pub(crate) fn open(path: &Path) -> io::Result<Self> {
         let mut magic = [0u8; 2];
         let gz = File::open(path)?.read_exact(&mut magic).is_ok() && magic == [0x1f, 0x8b];
-        let fai = with_suffix(path, ".fai");
-        let entries = match File::open(&fai) {
-            Ok(f) => parse_fai(BufReader::new(f))?,
-            Err(e) if e.kind() == io::ErrorKind::NotFound => {
+        let (fai, gzi) = (with_suffix(path, ".fai"), with_suffix(path, ".gzi"));
+        let mut old_fai = read_if_exists(&fai)?;
+        let old_gzi = loop {
+            let old_gzi = if gz { open_if_exists(&gzi)? } else { None };
+            // Another process may have replaced both in the meantime.
+            let now = if gz { read_if_exists(&fai)? } else { None };
+            if !gz || now == old_fai {
+                break old_gzi;
+            }
+            old_fai = now;
+        };
+        let had_fai = old_fai.is_some();
+        let mut bgzf = if gz {
+            Some(Box::new(BgzfReader::new(File::open(path)?, 4)))
+        } else {
+            None
+        };
+        let (entries, blocks) = match (old_fai, old_gzi) {
+            (Some(f), None) if !gz => (parse_fai(&f[..])?, Vec::new()),
+            (Some(f), Some(g)) => {
+                let blocks = parse_gzi(BufReader::new(g)).map_err(|e| {
+                    io::Error::new(e.kind(), format!("cannot read the .gzi index: {e}"))
+                })?;
+                (parse_fai(&f[..])?, blocks)
+            }
+            // As in HTSlib, make both: what is left may belong to an older file.
+            _ => {
                 let list = if gz {
                     let r = BgzfReader::new(File::open(path)?, 1);
                     build_fai(BufReader::new(r))?
                 } else {
                     build_fai(BufReader::with_capacity(1 << 17, File::open(path)?))?
                 };
-                save_fai(&fai, &list);
-                list.into_iter().rev().collect()
+                let fai = (fai, fai_text(&list));
+                let blocks = match &mut bgzf {
+                    Some(r) => r.scan_blocks()?,
+                    None => Vec::new(),
+                };
+                // Other threads must not see a new index together with an old
+                // one, so the one that is missing comes last.
+                if !gz {
+                    save(&[fai]);
+                } else if had_fai {
+                    save(&[fai, (gzi, gzi_bytes(&blocks))]);
+                } else {
+                    save(&[(gzi, gzi_bytes(&blocks)), fai]);
+                }
+                (list.into_iter().rev().collect(), blocks)
             }
-            Err(e) => return Err(e),
         };
-        let src = if gz {
-            let mut r = BgzfReader::new(File::open(path)?, 4);
-            let blocks = match File::open(with_suffix(path, ".gzi")) {
-                Ok(f) => parse_gzi(BufReader::new(f)).map_err(|e| {
-                    io::Error::new(e.kind(), format!("cannot read the .gzi index: {e}"))
-                })?,
-                Err(_) => r.scan_blocks()?,
-            };
-            Src::Bgzf(Box::new(r), blocks)
-        } else {
-            Src::Plain(BufReader::with_capacity(16 * 1024, File::open(path)?), 0)
+        let src = match bgzf {
+            Some(r) => Src::Bgzf(r, blocks),
+            None => Src::Plain(BufReader::with_capacity(16 * 1024, File::open(path)?), 0),
         };
         Ok(Self {
             entries,
@@ -328,6 +356,11 @@ fn parse_fai<R: BufRead>(mut src: R) -> io::Result<HashMap<Vec<u8>, Entry>> {
         }
         out.entry(name).or_insert(e);
     }
+    if out.is_empty() {
+        return Err(bad_data(
+            "the FASTA index is empty; delete the .fai file to make a new one",
+        ));
+    }
     Ok(out)
 }
 
@@ -441,9 +474,24 @@ fn build_fai<R: BufRead>(mut src: R) -> io::Result<Vec<(Vec<u8>, Entry)>> {
     }
 }
 
-/// Saves a new index next to the FASTA file. Failing to do so (for example in
-/// a read-only directory) is harmless, as the index is already in memory.
-fn save_fai(path: &PathBuf, list: &[(Vec<u8>, Entry)]) {
+fn open_if_exists(path: &Path) -> io::Result<Option<File>> {
+    match File::open(path) {
+        Ok(f) => Ok(Some(f)),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e),
+    }
+}
+
+fn read_if_exists(path: &Path) -> io::Result<Option<Vec<u8>>> {
+    let Some(mut file) = open_if_exists(path)? else {
+        return Ok(None);
+    };
+    let mut data = Vec::new();
+    file.read_to_end(&mut data)?;
+    Ok(Some(data))
+}
+
+fn fai_text(list: &[(Vec<u8>, Entry)]) -> Vec<u8> {
     let mut text = Vec::new();
     let mut seen = HashSet::new();
     for (name, e) in list {
@@ -458,16 +506,37 @@ fn save_fai(path: &PathBuf, list: &[(Vec<u8>, Entry)]) {
             e.len, e.offset, e.line_bases, e.line_width
         );
     }
-    // Several threads may get here at once: publish a complete file atomically.
-    let tmp = with_suffix(
-        path,
-        &format!(".{}.{:?}", std::process::id(), std::thread::current().id()),
-    );
-    if std::fs::write(&tmp, &text)
-        .and_then(|()| std::fs::rename(&tmp, path))
-        .is_err()
-    {
-        let _ = std::fs::remove_file(&tmp);
+    text
+}
+
+/// The starts of all blocks with data but the first. `ends` has the ends of all.
+fn gzi_bytes(ends: &[(u64, u64)]) -> Vec<u8> {
+    let starts = ends.windows(2).filter(|w| w[1].1 > w[0].1 && w[0].1 > 0);
+    let starts: Vec<(u64, u64)> = starts.map(|w| w[0]).collect();
+    let mut out = (starts.len() as u64).to_le_bytes().to_vec();
+    for (c, u) in starts {
+        out.extend_from_slice(&c.to_le_bytes());
+        out.extend_from_slice(&u.to_le_bytes());
+    }
+    out
+}
+
+/// Saves new indexes next to the FASTA file. Failing to do so (for example in
+/// a read-only directory) is harmless, as they are already in memory.
+fn save(files: &[(PathBuf, Vec<u8>)]) {
+    for (path, data) in files {
+        // Several threads may get here at once: publish a complete file atomically.
+        let tmp = with_suffix(
+            path,
+            &format!(".{}.{:?}", std::process::id(), std::thread::current().id()),
+        );
+        if std::fs::write(&tmp, data)
+            .and_then(|()| std::fs::rename(&tmp, path))
+            .is_err()
+        {
+            let _ = std::fs::remove_file(&tmp);
+            return;
+        }
     }
 }
 
@@ -489,4 +558,59 @@ fn parse_gzi<R: Read>(mut src: R) -> io::Result<Vec<(u64, u64)>> {
         out.push((c, u));
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::bgzf::BgzfWriter;
+    use super::*;
+
+    /// What is left of the two indexes may belong to an older file.
+    #[test]
+    fn both_indexes_are_made_if_one_is_missing() {
+        let dir = std::env::temp_dir().join(format!("cellsnp-lite-faidx-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("ref.fa.gz");
+        let mut x = 5u32;
+        let mut random = |n: usize| -> Vec<u8> {
+            let mut base = || {
+                x = x.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                b"ACGT"[(x >> 20) as usize % 4]
+            };
+            (0..n).map(|_| base()).collect()
+        };
+        let (pad, seq) = (random(150_000), random(500));
+        let write = |pad: &[u8]| {
+            let file = File::create(&path).unwrap();
+            let mut out = BgzfWriter::new(file, flate2::Compression::fast());
+            for (name, s) in [("pad", pad), ("chr1", &seq)] {
+                writeln!(out, ">{name}").unwrap();
+                for line in s.chunks(60) {
+                    out.write_all(line).unwrap();
+                    out.write_all(b"\n").unwrap();
+                }
+            }
+            out.finish().unwrap();
+        };
+        let index = |ext: &str| with_suffix(&path, ext);
+        for missing in [".fai", ".gzi"] {
+            let _ = std::fs::remove_file(index(".fai"));
+            write(&pad[..90_000]);
+            drop(Faidx::open(&path).unwrap());
+            let old = [".fai", ".gzi"].map(|e| std::fs::read(index(e)).unwrap());
+            write(&pad);
+            std::fs::remove_file(index(missing)).unwrap();
+            // First the one that makes them, then one that finds them.
+            for _ in 0..2 {
+                let mut fa = Faidx::open(&path).unwrap();
+                for pos in [0, 59, 60, 499] {
+                    let base = fa.base(b"chr1", pos as i64).unwrap();
+                    assert_eq!(base, Some(seq[pos]), "{missing} {pos}");
+                }
+            }
+            let new = [".fai", ".gzi"].map(|e| std::fs::read(index(e)).unwrap());
+            assert!(new[0] != old[0] && new[1] != old[1]);
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }

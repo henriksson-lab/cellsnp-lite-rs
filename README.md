@@ -2,6 +2,7 @@
 
 Faithful Rust translation of `cellsnp-lite` v1.2.4 (git commit 8e8ba00c2adfe6fc758385f99c61ab5545387838)
 
+* 2026-12-30: version 0.1.0. BAM, SAM, CRAM, BCF and FASTA files are now read by pure Rust code, without C libraries. Malformed input gives an error instead of a panic, and known bugs of the original are not reproduced. Extensively compared with the original; see DEVIATIONS.md for the remaining differences
 * 2026-05-09: limited validation, more testing needed. Possibly 3-4x faster than the original code but take with a grain of salt. Beware of early translation errors
 
 ## This is an LLM-mediated faithful translation, not the original code
@@ -21,6 +22,8 @@ Faithful Rust translation of `cellsnp-lite` v1.2.4 (git commit 8e8ba00c2adfe6fc7
 * See [DEVIATIONS.md](DEVIATIONS.md) for differences from the original, and [UPSTREAM_BUGS.md](UPSTREAM_BUGS.md) for bugs of the original that are not reproduced
 
 ## Performance notes
+
+**TODO:** the numbers below are from before version 0.1.0. Replace them with a benchmark on realistic data (e.g. a 10x BAM file with barcodes and a SNP list) that compares this version with the original under the same conditions and gives the ratios of CPU time and RSS.
 
 These numbers are development checks, not a formal benchmark suite. They were run on one host with one thread using `CB`/`UB` tags, `--minCOUNT 20`, `--minMAF 0.00`, `--minLEN 1`, and `--minMAPQ 0`.
 
@@ -47,3 +50,4 @@ In addition, we appreciate if you cite the paper below describing the translatio
 * Translation of `thpool.{h,c}` from https://github.com/Pithikos/C-Thread-Pool, under MIT license
 * The code in `src/aln` follows the algorithms of https://github.com/samtools/htslib, under the MIT/Expat license, and for CRAM the modified 3-clause BSD license
 * `src/aln/fqzcomp.rs` follows https://github.com/samtools/htscodecs, under the 3-clause BSD license
+* The texts of these licenses are in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)

@@ -257,7 +257,8 @@ impl MultiPileup {
         for ((plp, at), reader) in self.files.iter_mut().zip(&mut self.at).zip(readers) {
             if *at == self.column {
                 *at = if self.column.is_some() || !plp.eof {
-                    plp.advance(reader, keep)?
+                    plp.advance(reader, keep)
+                        .map_err(|e| reader.meta().explain(e))?
                 } else {
                     None
                 };

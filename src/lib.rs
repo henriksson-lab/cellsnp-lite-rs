@@ -26,7 +26,10 @@ use std::sync::Arc;
 macro_rules! eprintln {
     ($($arg:tt)*) => {{
         use std::io::Write as _;
-        let _ = writeln!(std::io::stderr(), $($arg)*);
+        let mut line = format!($($arg)*);
+        line.push('\n');
+        // One write per message, as threads have to wait for each other.
+        let _ = std::io::stderr().write_all(line.as_bytes());
     }};
 }
 
@@ -50,6 +53,11 @@ pub use thpool::*;
 /// is no limit; `check_args` sets the limit for 0 as well.
 pub(crate) fn depth_limit(gs: &global_settings) -> usize {
     usize::try_from(gs.max_depth).unwrap_or(usize::MAX)
+}
+
+/// An argument or a name from a file as text for messages.
+pub(crate) fn shown(s: &str) -> String {
+    String::from_utf8_lossy(&mirror_bytes(s)).into_owned()
 }
 
 /// The bytes of a mirror string up to its first NUL.
@@ -1563,12 +1571,12 @@ pub fn check_args(gs: &mut global_settings) -> i32 {
     }
 }
 
-/// Lines of a file, or the comma separated items following a `:`.
+/// Lines of a file, or if there is none, the comma separated items after a `:`.
 fn read_hts_lines(path: &Path) -> std::io::Result<Vec<String>> {
     let path = truncate_nul_path(path);
     let name = path_bytes(&path).into_owned();
     let mirror = |b: &[u8]| b.iter().map(|&b| b as char).collect::<String>();
-    if let Some(items) = name.strip_prefix(b":") {
+    if let Some(items) = name.strip_prefix(b":").filter(|_| !path.is_file()) {
         return Ok(items.split(|&b| b == b',').map(mirror).collect());
     }
     let mut lines = Vec::new();
@@ -1625,7 +1633,10 @@ fn check_args_(gs: &mut global_settings) -> Result<(), (i32, String)> {
         return Err(usage("should specify -O/--outDir option."));
     };
     if !out_dir.is_dir() {
-        std::fs::create_dir(&out_dir)
+        let mut new = std::fs::DirBuilder::new();
+        #[cfg(unix)]
+        std::os::unix::fs::DirBuilderExt::mode(&mut new, 0o775);
+        new.create(&out_dir)
             .map_err(|e| (-2, format!("could not create '{}': {e}", out_dir.display())))?;
     }
     gs.out_dir = Some(out_dir);
@@ -2345,7 +2356,10 @@ pub fn cellsnp_main(argc: i32, argv: &[String]) -> i32 {
                     return 1;
                 };
                 let Some(mask) = bam_str2flag(&v).filter(|&m| m >= 0) else {
-                    eprintln!("[E::main] could not parse the flag '{v}' of option '{key}'");
+                    eprintln!(
+                        "[E::main] could not parse the flag '{}' of option '{key}'",
+                        shown(&v)
+                    );
                     return 1;
                 };
                 gs.rflag_require = mask;
@@ -2356,7 +2370,10 @@ pub fn cellsnp_main(argc: i32, argv: &[String]) -> i32 {
                     return 1;
                 };
                 let Some(mask) = bam_str2flag(&v).filter(|&m| m >= 0) else {
-                    eprintln!("[E::main] could not parse the flag '{v}' of option '{key}'");
+                    eprintln!(
+                        "[E::main] could not parse the flag '{}' of option '{key}'",
+                        shown(&v)
+                    );
                     return 1;
                 };
                 gs.rflag_filter = mask;
@@ -2383,7 +2400,7 @@ pub fn cellsnp_main(argc: i32, argv: &[String]) -> i32 {
                 gs.max_mem_mb = c_atoi(&v) as i64;
             }
             _ => {
-                eprintln!("Invalid option: '{arg}'");
+                eprintln!("Invalid option: '{}'", shown(&arg));
                 return 1;
             }
         }
@@ -2399,7 +2416,7 @@ pub fn cellsnp_main(argc: i32, argv: &[String]) -> i32 {
     }
     eprintln!("[I::main] Version: {CSP_VERSION} (Rust)");
     let cmd: Vec<&str> = argv.iter().map(|a| trim_nul(a)).collect();
-    eprintln!("[I::main] CMD: {}", cmd.join(" "));
+    eprintln!("[I::main] CMD: {}", shown(&cmd.join(" ")));
     eprintln!(
         "[I::main] time spent: {} seconds.",
         start.elapsed().as_secs()
@@ -2450,8 +2467,9 @@ fn create_output(gs: &global_settings, name: &str, zip: bool, header: &str) -> O
     f.fm = Some("ab".to_string());
     if output_headers(&mut f, "wb", header, c_strlen(header)) < 0 {
         eprintln!(
-            "[E::main] fail to write header to '{}'",
-            f.fn_.unwrap_or_default().display()
+            "[E::main] fail to write header to '{}'{}",
+            f.fn_.clone().unwrap_or_default().display(),
+            jfile::open_error(&f)
         );
         return None;
     }
@@ -2519,15 +2537,13 @@ fn run_main(gs: &mut global_settings, print_skip_snp: i32) -> i32 {
     }
     eprintln!("[I::main] global settings after checking:");
     gll_setting_print(&mut std::io::stderr(), gs, "\t");
-    if create_outputs(gs).is_none() {
-        return 1;
-    }
-    let cells = has_barcodes(gs);
-    let (mode, ret) = if let Some(vcf) = gs.snp_list_file.clone() {
+    // First, as the list may be an output file of an earlier run.
+    let mut n = 0;
+    if let Some(vcf) = gs.snp_list_file.clone() {
         eprintln!("[I::main] loading the VCF file for given SNPs ...");
         let mut ret = 0;
         let vcf_path: String = path_bytes(&vcf).iter().map(|&b| b as char).collect();
-        let n = get_snplist(&vcf_path, &mut gs.pl, &mut ret, print_skip_snp);
+        n = get_snplist(&vcf_path, &mut gs.pl, &mut ret, print_skip_snp);
         if n == 0 || ret < 0 {
             if ret >= 0 {
                 eprintln!("[E::main] the SNP list has no usable SNPs.");
@@ -2535,6 +2551,12 @@ fn run_main(gs: &mut global_settings, print_skip_snp: i32) -> i32 {
             eprintln!("[E::main] get SNP list from '{}' failed.", vcf.display());
             return 1;
         }
+    }
+    if create_outputs(gs).is_none() {
+        return 1;
+    }
+    let cells = has_barcodes(gs);
+    let (mode, ret) = if gs.snp_list_file.is_some() {
         if gs.is_target {
             eprintln!("[I::main] pileuping {n} candidate variants ...");
             let targets = Regidx::new(std::mem::take(&mut gs.pl));
@@ -3036,6 +3058,7 @@ pub fn get_snplist_from_vcf(
         .map(|ch| ch as u8)
         .collect();
     let fn_path = path_from_bytes(&fn_bytes);
+    let fn_ = fn_path.display();
     // The file is opened once only, as it may be a pipe.
     let opened =
         aln::sam::open_text(&fn_path).and_then(|r| aln::sam::peek(r, aln::bcf::MAGIC.len()));
@@ -3080,7 +3103,7 @@ pub fn get_snplist_from_vcf(
         // Only the first five columns matter.
         let fields: Vec<&[u8]> = line.splitn(6, |&b| b == b'\t').take(5).collect();
         let too_large = |f: &&[u8]| {
-            // `strtoll` skips blanks and a sign.
+            // Blanks and a sign are allowed.
             let digits = f
                 .iter()
                 .skip_while(|b| b.is_ascii_whitespace() || matches!(b, b'+' | b'-'))
@@ -3096,7 +3119,12 @@ pub fn get_snplist_from_vcf(
         }
         if fields.len() < 2 || Some(&fields[1]).is_some_and(too_large) {
             eprintln!(
-                "[E::get_snplist_from_vcf] error when parsing '{fn_}': malformed record No.{ordinal}"
+                "[E::get_snplist_from_vcf] error when parsing '{fn_}': malformed record No.{ordinal}{}",
+                if fields.len() < 2 {
+                    ": columns must be separated by tabs"
+                } else {
+                    ""
+                }
             );
             return n;
         }

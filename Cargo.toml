@@ -1,10 +1,11 @@
 [package]
 name = "cellsnp-lite-rs"
-version = "0.0.1"
+version = "0.1.0"
 edition = "2021"
 license = "Apache-2.0"
 description = "Rust translation of cellsnp-lite for single-cell SNP pileup"
 readme = "README.md"
+repository = "https://github.com/henriksson-lab/cellsnp-lite-rs"
 include = [
     "/.gitignore",
     "/Cargo.lock",
@@ -12,7 +13,7 @@ include = [
     "/DEVIATIONS.md",
     "/LICENSE",
     "/README.md",
-    "/TODO.md",
+    "/THIRD_PARTY_LICENSES.md",
     "/UPSTREAM_BUGS.md",
     "/src/**",
     "/tests/**",

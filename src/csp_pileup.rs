@@ -152,8 +152,9 @@ pub fn csp_pileup_core(args: &mut thread_data) -> i32 {
         let mut mpileup = MultiPileup::new(nfs, depth_limit(gs));
         for chrom in chroms {
             eprintln!(
-                "[I::csp_pileup_core][Thread-{}] processing chrom {chrom} ...",
-                d.i
+                "[I::csp_pileup_core][Thread-{}] processing chrom {} ...",
+                d.i,
+                crate::shown(chrom)
             );
             let name = mirror_bytes(chrom);
             let targets = match (&gs.targets, use_target(gs)) {
@@ -162,16 +163,23 @@ pub fn csp_pileup_core(args: &mut thread_data) -> i32 {
                 _ => None,
             };
             let failed = |e: std::io::Error| {
-                eprintln!("[E::csp_pileup_core] failed to pileup chrom {chrom}: {e}");
+                eprintln!(
+                    "[E::csp_pileup_core] failed to pileup chrom {}: {e}",
+                    crate::shown(chrom)
+                );
                 Failure::io(&e)
             };
             for r in &mut readers {
                 let tid = r.meta().header.tid_or_alias(&name).ok_or_else(|| {
-                    eprintln!("[E::csp_pileup_core] could not parse name for chrom {chrom}.");
+                    eprintln!(
+                        "[E::csp_pileup_core] could not parse name for chrom {}.",
+                        crate::shown(chrom)
+                    );
                     Failure::Other
                 })?;
-                r.meta().check_index(tid).map_err(failed)?;
-                r.query(tid, 0, hts_pos_t::MAX).map_err(failed)?;
+                let ready = r.meta().check_index(tid);
+                let ready = ready.and_then(|()| r.query(tid, 0, hts_pos_t::MAX));
+                ready.map_err(|e| failed(r.meta().explain(e)))?;
             }
             mpileup.reset();
             ctx.mplp.chrom = Some(chrom.clone());
@@ -198,7 +206,8 @@ pub fn csp_pileup_core(args: &mut thread_data) -> i32 {
                 let ret = pileup_column(&mpileup, nfs, mplp, gs, &filter);
                 if ret < 0 {
                     eprintln!(
-                        "[E::csp_pileup_core] failed to pileup snp for {chrom}:{}",
+                        "[E::csp_pileup_core] failed to pileup snp for {}:{}",
+                        crate::shown(chrom),
                         pos + 1
                     );
                     return Err(Failure::Other);
@@ -208,17 +217,19 @@ pub fn csp_pileup_core(args: &mut thread_data) -> i32 {
                     nsnp += 1;
                     if nsnp % PRINT_UNIT == 0 {
                         eprintln!(
-                            "[I::csp_pileup_core][Thread-{}] has pileup-ed {:.2}M SNPs for chrom {chrom}",
+                            "[I::csp_pileup_core][Thread-{}] has pileup-ed {:.2}M SNPs for chrom {}",
                             d.i,
-                            nsnp as f64 / 1e6
+                            nsnp as f64 / 1e6,
+                            crate::shown(chrom)
                         );
                     }
                 }
                 mplp::reset_touched(mplp);
             }
             eprintln!(
-                "[I::csp_pileup_core][Thread-{}] has pileup-ed in total {nsnp} SNPs for chrom {chrom}",
-                d.i
+                "[I::csp_pileup_core][Thread-{}] has pileup-ed in total {nsnp} SNPs for chrom {}",
+                d.i,
+                crate::shown(chrom)
             );
             n += 1;
         }

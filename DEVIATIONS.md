@@ -10,7 +10,8 @@ lists the other differences.
   those that have no reads according to the index if there is one BAM input.
 * `--maxMEM` is new; it is accepted, but memory use is not limited by it.
 * Input without an index and SAM text are accepted. The file is then read from
-  the start for every query, which is slow, and a warning is printed.
+  the start for every query, which is slow, and a warning is printed. This includes
+  bgzipped SAM files with an index, which C uses.
 * Messages on stderr are similar, but not the same.
 
 ## Input
@@ -33,7 +34,10 @@ lists the other differences.
   slices with several references, is an error.
 * A CRAM slice that decodes to more than about 1 GB is an error.
 * If a CRAM file was made with a FASTA sequence that is shorter than its header
-  says, reads that go on beyond the end are counted. C stops with an error.
+  says, reads that go on beyond the end are counted. C stops with an error or
+  misses reads. If that FASTA file is no longer there, `-R` may still miss some.
+* A CRAM index that shows that the reads are not sorted inside a slice is not used,
+  as it is not complete.
 * The digits 0 to 3 are not bases. C reads them as A, C, G and T in SNP lists,
   FASTA files and SAM text.
 * SAM lines with an empty column, or with an optional field whose value does not fit its
@@ -43,8 +47,9 @@ lists the other differences.
 * A `.fai` that puts the start of a line in the middle of one is an error; C gives wrong
   bases. The index may be older than the file, and samtools 1.3.1 may write such an index
   for bgzipped files with very long lines.
-* If a FASTA file has no `.fai` and none can be written, the index is only kept in
-  memory.
+* An empty `.fai` is an error. C goes on without any reference bases.
+* If a FASTA file lacks an index (`.fai`, or `.gzi` for a bgzipped file) and none can be
+  written, the index is only kept in memory.
 * A BAM index with more reference sequences than the BAM file is an error.
 * A `.crai` that lacks the end of the file, or a `.bai` whose offsets are not sorted, is an
   error. C reads what the index lists. Other damage to an index may go unnoticed, as in C.
@@ -54,6 +59,10 @@ lists the other differences.
   their reference.
 * A VCF list may also lack the `#CHROM` line if it has a `##fileformat=VCF` line, and sample
   columns are not counted. A position of more than 18 digits is an error.
+* These are accepted, while C stops with an error or skips the line: blank lines at the end
+  of a `-T` list or of a `.fai`, tabs at the end of the `#CHROM` line, blanks after a name or
+  before a position in a VCF list (C may use position 0), and a FASTA file that ends with an
+  empty sequence.
 * A `#CHROM` line is enough as header of a SNP list. BCF lists are read without looking at
   INFO, FORMAT and most of the header.
 * Numbers that are too large for an option are clamped instead of wrapping around;
@@ -67,6 +76,8 @@ lists the other differences.
   first read of the previous one. This makes `-R` much faster for sorted lists.
 * Per-quality likelihood terms are looked up in a table; decompressed blocks are
   cached.
+* The SNP list is read before the output files are created. If it cannot be used,
+  files of an earlier run in the output directory stay as they are; C empties them.
 * Tmp files use fast compression. Compressed output has the same content as that
   of the C program, but not the same compressed bytes.
 * If there are too many open files, the run is repeated with fewer threads, as in
