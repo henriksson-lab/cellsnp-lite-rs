@@ -23,7 +23,7 @@ Faithful Rust translation of `cellsnp-lite` v1.2.4 (git commit 8e8ba00c2adfe6fc7
 
 ## Performance notes
 
-**TODO:** the numbers below are from before version 0.1.0. Replace them with a benchmark on realistic data (e.g. a 10x BAM file with barcodes and a SNP list) that compares this version with the original under the same conditions and gives the ratios of CPU time and RSS.
+The numbers below are from before version 0.1.0, which replaced HTSlib by Rust code, and have not been measured again.
 
 These numbers are development checks, not a formal benchmark suite. They were run on one host with one thread using `CB`/`UB` tags, `--minCOUNT 20`, `--minMAF 0.00`, `--minLEN 1`, and `--minMAPQ 0`.
 
